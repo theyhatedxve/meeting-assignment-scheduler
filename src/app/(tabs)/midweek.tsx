@@ -1,18 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Download } from 'lucide-react-native';
+import { Check, FileText } from 'lucide-react-native';
 import { AppButton } from '../../components/common/AppButton';
 import { AppCard } from '../../components/common/AppCard';
 import { AppScreen } from '../../components/common/AppScreen';
-import { WeekNavigationCard } from '../../components/common/WeekNavigationCard';
+import { SegmentedControl } from '../../components/common/SegmentedControl';
 import {
   MidweekHeaderCard,
   type MidweekHeaderPickerField,
 } from '../../components/midweek/MidweekHeaderCard';
+import { MidweekHeroCard } from '../../components/midweek/MidweekHeroCard';
 import { MidweekModals } from '../../components/midweek/MidweekModals';
 import { MidweekSectionCard } from '../../components/midweek/MidweekSectionCard';
-import { SPACING } from '../../constants/theme';
+import { RADII, SPACING } from '../../constants/theme';
 import { loadCongregationSettings } from '../../data/repositories/congregationRepo';
 import {
   listMidweekLastAssignedDates,
@@ -21,14 +22,15 @@ import {
   saveMidweekMeeting,
 } from '../../data/repositories/midweekScheduleRepo';
 import { listPublishersByScope } from '../../data/repositories/publisherRepo';
-import { addDays, createId, todayCalendarDate } from '../../domain/common/dates';
+import { addDays, todayCalendarDate } from '../../domain/common/dates';
 import type { DatedAssignmentRef } from '../../domain/conflicts/sameDayConflicts';
 import {
   createEmptyMidweekMeeting,
+  createNewMidweekPart,
   mondayOfWeek,
+  SPECIAL_EVENT_OPTIONS,
   type MidweekHall,
   type MidweekMeeting,
-  type MidweekPart,
   type MidweekSection,
 } from '../../domain/midweek/types';
 import type { Publisher } from '../../domain/publishers/types';
@@ -36,12 +38,22 @@ import { fetchWolMidweekProgram } from '../../services/wolImportService';
 import { useAppRefresh } from '../../state/AppRefreshContext';
 import { useAppTheme } from '../../state/ThemeContext';
 
+type KhmsTab = 'overview' | 'treasures' | 'ministry' | 'living';
+
+const KHMS_TABS = [
+  { key: 'overview', label: 'Overview' },
+  { key: 'treasures', label: 'Treasures' },
+  { key: 'ministry', label: 'Ministry' },
+  { key: 'living', label: 'Living' },
+] as const;
+
 export default function MidweekScreen() {
   const { palette } = useAppTheme();
   const { revision, bumpRevision } = useAppRefresh();
   const router = useRouter();
 
   const [weekStart, setWeekStart] = useState<string>(() => mondayOfWeek(todayCalendarDate()));
+  const [activeTab, setActiveTab] = useState<KhmsTab>('overview');
   const [enableAux, setEnableAux] = useState(false);
   const [hall, setHall] = useState<MidweekHall>('main');
   const [meeting, setMeeting] = useState<MidweekMeeting | null>(null);
@@ -115,7 +127,7 @@ export default function MidweekScreen() {
         closingSong: parsed.closingSong,
         parts: parsed.parts,
       });
-      setStatus('Imported Midweek program from WOL. Tap Save to keep it.');
+      setStatus('Imported from WOL. Tap Save to keep.');
     } catch (err) {
       Alert.alert(
         'WOL Import Failed',
@@ -126,20 +138,16 @@ export default function MidweekScreen() {
     }
   };
 
+  const handleCycleEvent = () => {
+    if (!meeting) return;
+    const idx = SPECIAL_EVENT_OPTIONS.findIndex((o) => o.key === meeting.specialEvent);
+    const next = SPECIAL_EVENT_OPTIONS[(idx + 1) % SPECIAL_EVENT_OPTIONS.length]!.key;
+    setMeeting({ ...meeting, specialEvent: next });
+  };
+
   const handleAddPart = (section: MidweekSection) => {
     if (!meeting) return;
-    const newPart: MidweekPart = {
-      id: createId('mp'),
-      section,
-      hall,
-      sortOrder: meeting.parts.length + 1,
-      title: section === 'ministry' ? 'Student Part' : 'Meeting Part',
-      durationMinutes: section === 'ministry' ? 4 : 10,
-      studyPoint: null,
-      primaryPublisherId: null,
-      assistantPublisherId: null,
-      isStudentPart: section === 'ministry',
-    };
+    const newPart = createNewMidweekPart(section, hall, meeting.parts.length + 1);
     setMeeting({ ...meeting, parts: [...meeting.parts, newPart] });
     setEditingPartId(newPart.id);
   };
@@ -157,31 +165,35 @@ export default function MidweekScreen() {
     );
   }
 
+  const assignedParts = meeting.parts.filter((p) => p.primaryPublisherId !== null).length;
   const visibleParts = (section: MidweekSection) =>
-    meeting.parts.filter((p) => p.section === section && p.hall === hall);
+    meeting.parts.filter(
+      (p) => p.section === section && (section === 'living' || p.hall === hall),
+    );
 
   return (
     <AppScreen>
-      <Text style={[styles.title, { color: palette.text }]}>Midweek Scheduler</Text>
+      <View style={styles.headerBlock}>
+        <Text style={[styles.title, { color: palette.text }]}>Midweek</Text>
+        <Text style={[styles.subtitle, { color: palette.textMuted }]}>
+          KHMS schedule editor • One section at a time
+        </Text>
+      </View>
 
-      <WeekNavigationCard
+      <MidweekHeroCard
         meetingDate={meeting.meetingDate}
-        subtitle={`Week of ${meeting.weekStartDate}`}
+        bibleReading={meeting.weeklyBibleReading}
         specialEvent={meeting.specialEvent}
-        onPrevWeek={() => setWeekStart(addDays(weekStart, -7))}
-        onNextWeek={() => setWeekStart(addDays(weekStart, 7))}
-        onChangeSpecialEvent={(specialEvent) => setMeeting({ ...meeting, specialEvent })}
+        assignedCount={assignedParts}
+        totalCount={meeting.parts.length}
+        fetchingWol={fetchingWol}
         showHallToggle={enableAux}
         hall={hall}
+        onPrevWeek={() => setWeekStart(addDays(weekStart, -7))}
+        onNextWeek={() => setWeekStart(addDays(weekStart, 7))}
+        onFetchWol={handleFetchWol}
+        onCycleSpecialEvent={handleCycleEvent}
         onChangeHall={setHall}
-      />
-
-      <AppButton
-        label="Extract Midweek Program from WOL"
-        variant="secondary"
-        icon={<Download size={16} color={palette.text} strokeWidth={2} />}
-        onPress={handleFetchWol}
-        loading={fetchingWol}
       />
 
       {meeting.specialEvent === 'assembly' ? (
@@ -192,54 +204,59 @@ export default function MidweekScreen() {
         </AppCard>
       ) : (
         <>
-          <MidweekHeaderCard
-            meeting={meeting}
-            enableAux={enableAux}
-            publisherById={publisherById}
-            onChangeMeeting={setMeeting}
-            onPickField={setHeaderPickField}
+          <SegmentedControl
+            options={KHMS_TABS}
+            value={activeTab}
+            onChange={setActiveTab}
           />
-          <MidweekSectionCard
-            section="treasures"
-            parts={visibleParts('treasures')}
-            publisherById={publisherById}
-            onPressPart={(p) => setEditingPartId(p.id)}
-            onAddPart={handleAddPart}
-          />
-          <MidweekSectionCard
-            section="ministry"
-            parts={visibleParts('ministry')}
-            publisherById={publisherById}
-            onPressPart={(p) => setEditingPartId(p.id)}
-            onAddPart={handleAddPart}
-          />
-          {hall === 'main' ? (
+
+          {activeTab === 'overview' ? (
+            <MidweekHeaderCard
+              meeting={meeting}
+              enableAux={enableAux}
+              publisherById={publisherById}
+              onChangeMeeting={setMeeting}
+              onPickField={setHeaderPickField}
+            />
+          ) : (
             <MidweekSectionCard
-              section="living"
-              parts={visibleParts('living')}
+              section={activeTab}
+              parts={visibleParts(activeTab)}
               publisherById={publisherById}
               onPressPart={(p) => setEditingPartId(p.id)}
               onAddPart={handleAddPart}
             />
-          ) : null}
+          )}
         </>
       )}
 
+      {status ? (
+        <View style={[styles.toast, { backgroundColor: palette.elevated }]}>
+          <Text style={[styles.toastText, { color: palette.text }]}>{status}</Text>
+        </View>
+      ) : null}
+
       <View style={styles.actions}>
-        <AppButton label="Save Midweek Week" onPress={handleSave} loading={saving} />
         <AppButton
-          label="Preview S-140 & S-89 Slips (PNG / PDF)"
+          label="Save Week"
+          icon={<Check size={17} color={palette.onAccent} strokeWidth={2.2} />}
+          onPress={handleSave}
+          loading={saving}
+          style={styles.saveBtn}
+        />
+        <AppButton
+          label="S-140 / S-89"
           variant="secondary"
+          icon={<FileText size={16} color={palette.text} strokeWidth={2} />}
           onPress={async () => {
             const ok = await handleSave();
             if (ok) {
               router.push({ pathname: '/preview/midweek', params: { weekStart } });
             }
           }}
+          style={styles.exportBtn}
         />
       </View>
-
-      {status ? <Text style={[styles.status, { color: palette.success }]}>{status}</Text> : null}
 
       <MidweekModals
         meeting={meeting}
@@ -263,8 +280,18 @@ export default function MidweekScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.5, paddingTop: 4 },
+  headerBlock: { gap: 3, paddingTop: 4 },
+  title: { fontSize: 28, fontWeight: '800', letterSpacing: -0.6 },
+  subtitle: { fontSize: 13 },
   heading: { fontSize: 16, fontWeight: '600' },
-  actions: { gap: SPACING.sm },
-  status: { fontSize: 13, fontWeight: '600', textAlign: 'center' },
+  toast: {
+    borderRadius: RADII.control,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm + 2,
+    alignItems: 'center',
+  },
+  toastText: { fontSize: 13, fontWeight: '600' },
+  actions: { flexDirection: 'row', gap: SPACING.sm },
+  saveBtn: { flex: 1.3 },
+  exportBtn: { flex: 1 },
 });

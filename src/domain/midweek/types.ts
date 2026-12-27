@@ -212,6 +212,25 @@ export function createDefaultMidweekParts(hall: MidweekHall = 'main'): MidweekPa
   ];
 }
 
+export function createNewMidweekPart(
+  section: MidweekSection,
+  hall: MidweekHall,
+  sortOrder: number,
+): MidweekPart {
+  return {
+    id: createId('mp'),
+    section,
+    hall: section === 'living' ? 'main' : hall,
+    sortOrder,
+    title: section === 'ministry' ? 'Student Part' : 'Meeting Part',
+    durationMinutes: section === 'ministry' ? 4 : 10,
+    studyPoint: null,
+    primaryPublisherId: null,
+    assistantPublisherId: null,
+    isStudentPart: section === 'ministry',
+  };
+}
+
 export function createEmptyMidweekMeeting(
   weekStartDate: string,
   midweekIsoDay: number,
