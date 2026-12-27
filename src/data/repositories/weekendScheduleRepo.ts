@@ -154,6 +154,10 @@ export async function listWeekendLastAssignedDates(): Promise<Map<string, string
        SELECT wt_conductor_publisher_id AS pub_id, meeting_date FROM weekend_meetings WHERE wt_conductor_publisher_id IS NOT NULL
        UNION ALL
        SELECT wt_reader_publisher_id AS pub_id, meeting_date FROM weekend_meetings WHERE wt_reader_publisher_id IS NOT NULL
+       UNION ALL
+       SELECT opening_prayer_publisher_id AS pub_id, meeting_date FROM weekend_meetings WHERE opening_prayer_publisher_id IS NOT NULL
+       UNION ALL
+       SELECT closing_prayer_publisher_id AS pub_id, meeting_date FROM weekend_meetings WHERE closing_prayer_publisher_id IS NOT NULL
      ) GROUP BY pub_id`,
   );
   return new Map(rows.map((r) => [r.pub_id, r.last_date]));

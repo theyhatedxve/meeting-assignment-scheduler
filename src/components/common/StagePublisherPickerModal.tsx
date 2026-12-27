@@ -13,6 +13,10 @@ import {
   type PublisherGender,
 } from '../../domain/publishers/types';
 import {
+  computeCycleSuggestedIds,
+  formatShortDate,
+} from '../../domain/roles/cycleSuggestions';
+import {
   checkStageRoleEligibility,
   type StageRoleKey,
 } from '../../domain/roles/roleEligibility';
@@ -66,28 +70,32 @@ export function StagePublisherPickerModal({
 
   const items = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return publishers
-      .filter((p) => p.isActive)
-      .filter((p) => !isMinistry || p.gender === genderTab)
+    const mapped = publishers
+      .filter((p) => p.isActive && (!isMinistry || p.gender === genderTab))
       .filter((p) => !q || p.displayName.toLowerCase().includes(q))
-      .map((pub) => ({
-        pub,
-        roleCheck: checkStageRoleEligibility(pub, roleKey),
-        lastDate: lastAssignedById.get(pub.id) ?? null,
-        conflicts: findSameDayConflicts(
-          pub.displayName,
-          meetingDate,
-          otherDayRefs,
-          currentSource,
-        ),
-      }))
+      .map((pub) => {
+        const roleCheck = checkStageRoleEligibility(pub, roleKey);
+        const lastDate = lastAssignedById.get(pub.id) ?? null;
+        const conflicts = findSameDayConflicts(pub.displayName, meetingDate, otherDayRefs, currentSource);
+        return { pub, roleCheck, lastDate, conflicts };
+      });
+    const suggestedIds = computeCycleSuggestedIds(
+      mapped.map((m) => ({
+        id: m.pub.id,
+        displayName: m.pub.displayName,
+        eligible: m.roleCheck.eligible,
+        preferred: m.roleCheck.preferred,
+        lastDate: m.lastDate,
+        hasSameDayConflict: m.conflicts.length > 0,
+      })),
+      meetingDate,
+    );
+    return mapped
+      .map((m) => ({ ...m, suggested: suggestedIds.has(m.pub.id) }))
       .sort((a, b) => {
-        if (a.roleCheck.eligible !== b.roleCheck.eligible) {
-          return a.roleCheck.eligible ? -1 : 1;
-        }
-        if (a.roleCheck.preferred !== b.roleCheck.preferred) {
-          return a.roleCheck.preferred ? -1 : 1;
-        }
+        if (a.roleCheck.eligible !== b.roleCheck.eligible) return a.roleCheck.eligible ? -1 : 1;
+        if (a.suggested !== b.suggested) return a.suggested ? -1 : 1;
+        if (a.roleCheck.preferred !== b.roleCheck.preferred) return a.roleCheck.preferred ? -1 : 1;
         if (a.lastDate !== b.lastDate) {
           if (!a.lastDate) return -1;
           if (!b.lastDate) return 1;
@@ -154,7 +162,7 @@ export function StagePublisherPickerModal({
                 No active publishers in this list. Add or import them in the Publishers tab.
               </Text>
             ) : (
-              items.map(({ pub, roleCheck, lastDate, conflicts }) => {
+              items.map(({ pub, roleCheck, lastDate, conflicts, suggested }) => {
                 const selected = pub.id === selectedPublisherId;
                 const standing = publisherStandingLabel(pub.standing);
                 return (
@@ -181,7 +189,13 @@ export function StagePublisherPickerModal({
                       <Text style={[styles.name, { color: palette.text }]}>
                         {pub.displayName}
                       </Text>
-                      {roleCheck.preferred && roleCheck.eligible ? (
+                      {suggested ? (
+                        <View style={[styles.pill, { backgroundColor: palette.accent }]}>
+                          <Text style={[styles.pillText, { color: palette.onAccent }]}>
+                            Suggested
+                          </Text>
+                        </View>
+                      ) : roleCheck.preferred && roleCheck.eligible ? (
                         <View style={[styles.pill, { backgroundColor: palette.accentSoft }]}>
                           <Text style={[styles.pillText, { color: palette.accent }]}>
                             Preferred
@@ -196,7 +210,9 @@ export function StagePublisherPickerModal({
                       {[
                         pub.gender === 'sister' ? 'Sister' : 'Brother',
                         standing ?? 'No standing set',
-                        lastDate ? `Last: ${lastDate}` : 'Not yet assigned',
+                        lastDate
+                          ? `Last assigned: ${formatShortDate(lastDate)}`
+                          : 'Not yet assigned • Next in cycle',
                       ].join('  •  ')}
                     </Text>
                     {roleCheck.reason ? (
@@ -242,40 +258,15 @@ export function StagePublisherPickerModal({
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.48)',
-    justifyContent: 'flex-end',
-  },
-  sheet: {
-    borderTopLeftRadius: RADII.card + 4,
-    borderTopRightRadius: RADII.card + 4,
-    maxHeight: '88%',
-  },
-  handle: {
-    width: 40,
-    height: 4,
-    borderRadius: RADII.pill,
-    alignSelf: 'center',
-    marginTop: 10,
-  },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.48)', justifyContent: 'flex-end' },
+  sheet: { borderTopLeftRadius: RADII.card + 4, borderTopRightRadius: RADII.card + 4, maxHeight: '88%' },
+  handle: { width: 40, height: 4, borderRadius: RADII.pill, alignSelf: 'center', marginTop: 10 },
   header: { padding: SPACING.lg, paddingBottom: SPACING.sm, gap: SPACING.sm },
   title: { fontSize: 19, fontWeight: '700', letterSpacing: -0.2 },
   list: { paddingHorizontal: SPACING.lg, paddingBottom: SPACING.md, gap: SPACING.sm },
   empty: { fontSize: 14, textAlign: 'center', paddingVertical: SPACING.xl },
-  row: {
-    borderWidth: 1,
-    borderRadius: RADII.control,
-    padding: SPACING.md,
-    minHeight: 58,
-    gap: 4,
-  },
-  nameRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: SPACING.sm,
-  },
+  row: { borderWidth: 1, borderRadius: RADII.control, padding: SPACING.md, minHeight: 58, gap: 4 },
+  nameRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: SPACING.sm },
   name: { fontSize: 15, fontWeight: '600', flex: 1 },
   pill: { paddingHorizontal: SPACING.sm, paddingVertical: 2, borderRadius: RADII.pill },
   pillText: { fontSize: 11, fontWeight: '700' },
@@ -283,11 +274,6 @@ const styles = StyleSheet.create({
   reason: { fontSize: 12, lineHeight: 16 },
   warnRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
   warnText: { fontSize: 12, flex: 1, fontWeight: '500' },
-  footer: {
-    flexDirection: 'row',
-    padding: SPACING.lg,
-    borderTopWidth: 1,
-    gap: SPACING.sm,
-  },
+  footer: { flexDirection: 'row', padding: SPACING.lg, borderTopWidth: 1, gap: SPACING.sm },
   footerBtn: { flex: 1 },
 });
