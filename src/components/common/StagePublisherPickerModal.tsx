@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AlertTriangle, Check, Search } from 'lucide-react-native';
 import { RADII, SPACING } from '../../constants/theme';
@@ -10,6 +10,7 @@ import {
 import {
   publisherStandingLabel,
   type Publisher,
+  type PublisherGender,
 } from '../../domain/publishers/types';
 import {
   checkStageRoleEligibility,
@@ -18,6 +19,12 @@ import {
 import { useAppTheme } from '../../state/ThemeContext';
 import { AppButton } from './AppButton';
 import { AppInput } from './AppInput';
+import { SegmentedControl } from './SegmentedControl';
+
+const GENDER_TABS = [
+  { key: 'brother', label: 'Brother' },
+  { key: 'sister', label: 'Sister' },
+] as const;
 
 interface StagePublisherPickerModalProps {
   readonly visible: boolean;
@@ -48,11 +55,20 @@ export function StagePublisherPickerModal({
 }: StagePublisherPickerModalProps) {
   const { palette } = useAppTheme();
   const [query, setQuery] = useState('');
+  const [genderTab, setGenderTab] = useState<PublisherGender>('brother');
+  const isMinistry = roleKey === 'midweek-ministry';
+
+  useEffect(() => {
+    if (!visible || !isMinistry) return;
+    const current = publishers.find((p) => p.id === selectedPublisherId);
+    setGenderTab(current?.gender === 'sister' ? 'sister' : 'brother');
+  }, [isMinistry, publishers, selectedPublisherId, visible]);
 
   const items = useMemo(() => {
     const q = query.trim().toLowerCase();
     return publishers
       .filter((p) => p.isActive)
+      .filter((p) => !isMinistry || p.gender === genderTab)
       .filter((p) => !q || p.displayName.toLowerCase().includes(q))
       .map((pub) => ({
         pub,
@@ -79,7 +95,7 @@ export function StagePublisherPickerModal({
         }
         return a.pub.displayName.localeCompare(b.pub.displayName);
       });
-  }, [currentSource, lastAssignedById, meetingDate, otherDayRefs, publishers, query, roleKey]);
+  }, [currentSource, genderTab, isMinistry, lastAssignedById, meetingDate, otherDayRefs, publishers, query, roleKey]);
 
   const handleChoose = (
     pub: Publisher,
@@ -116,6 +132,13 @@ export function StagePublisherPickerModal({
           <View style={[styles.handle, { backgroundColor: palette.border }]} />
           <View style={styles.header}>
             <Text style={[styles.title, { color: palette.text }]}>{title}</Text>
+            {isMinistry ? (
+              <SegmentedControl
+                options={GENDER_TABS}
+                value={genderTab}
+                onChange={setGenderTab}
+              />
+            ) : null}
             <AppInput
               label="Search publisher"
               value={query}
