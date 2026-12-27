@@ -1,15 +1,21 @@
 {
   "expo": {
-    "name": "meeting-assignments",
+    "name": "Meeting Assignments",
     "slug": "meeting-assignments",
+    "scheme": "meeting-assignments",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
+    "plugins": [
+      "expo-router",
+      "expo-sqlite"
+    ],
     "ios": {
       "supportsTablet": true
     },
     "android": {
+      "package": "com.devdeyb.meetingassignments",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
