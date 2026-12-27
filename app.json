@@ -29,6 +29,17 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "8553edeb-2280-4bee-866a-414b5f29ae9c"
+      }
+    },
+    "owner": "devdb01"
   }
 }

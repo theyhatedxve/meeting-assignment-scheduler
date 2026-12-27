@@ -1,0 +1,68 @@
+name: Build Android APK & Upload to GitHub Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to attach the APK to (e.g. v1.0.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  eas-android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup Expo & EAS CLI
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify typecheck & tests
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Build Android APK via EAS
+        id: eas_build
+        run: |
+          npx eas-cli build --platform android --profile production --non-interactive --wait --json > eas-build.json
+          APK_URL=$(node -e "const d = JSON.parse(require('fs').readFileSync('eas-build.json','utf8')); const item = Array.isArray(d) ? d[0] : d; console.log(item?.artifacts?.buildUrl || '');")
+          if [ -z "$APK_URL" ]; then
+            echo "Failed to extract APK buildUrl from EAS output"
+            cat eas-build.json
+            exit 1
+          fi
+          echo "apk_url=$APK_URL" >> "$GITHUB_OUTPUT"
+
+      - name: Download built APK
+        env:
+          TAG_NAME: ${{ github.event.release.tag_name || inputs.tag }}
+          APK_URL: ${{ steps.eas_build.outputs.apk_url }}
+        run: |
+          curl -fSL "$APK_URL" -o "meeting-assignments-${TAG_NAME}.apk"
+          ls -lh "meeting-assignments-${TAG_NAME}.apk"
+
+      - name: Upload APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          gh release upload "$TAG_NAME" "meeting-assignments-${TAG_NAME}.apk" --clobber
