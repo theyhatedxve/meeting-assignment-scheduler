@@ -5,6 +5,13 @@ import {
   parseAndValidateBackupJson,
 } from '../src/domain/backup/schema';
 import {
+  applyMidweekSpecialEvent,
+  applyWeekendSpecialEvent,
+  parseCoVisitDetails,
+  updateMidweekCoVisitDetails,
+  updateWeekendCoVisitDetails,
+} from '../src/domain/common/coVisit';
+import {
   buildMidweekS140Html,
   buildS89SlipsHtml,
   formatS89PartValue,
@@ -41,11 +48,14 @@ test('weekend normalization enforces local vs visiting speaker exclusivity', () 
   const base = createEmptyWeekendMeeting('2027-01-03');
   const normalized = normalizeWeekendMeeting({
     ...base,
+    chairmanPublisherId: 'pub_chair',
+    openingPrayerPublisherId: 'pub_other',
     speakerPublisherId: 'pub_local',
     visitingSpeakerName: '  Bro. Guest Speaker  ',
     visitingCongregation: '  North Congregation ',
   });
 
+  assert.equal(normalized.openingPrayerPublisherId, 'pub_chair');
   assert.equal(normalized.speakerPublisherId, null);
   assert.equal(normalized.visitingSpeakerName, 'Bro. Guest Speaker');
   assert.equal(normalized.visitingCongregation, 'North Congregation');
@@ -185,4 +195,41 @@ test('GitHub release update utilities compare semver and pick APK asset', () => 
   assert.equal(release.version, '1.1.0');
   assert.equal(release.apkAsset?.name, 'meeting-assignments-v1.1.0.apk');
   assert.equal(release.apkAsset?.downloadUrl, 'https://example.com/app.apk');
+});
+
+test('CO Visit transitions Midweek CBS to 1st Service Talk, renders CO on S-140, and syncs Weekend speaker', () => {
+  const monday = mondayOfWeek('2026-12-30');
+  const baseMidweek = createEmptyMidweekMeeting(monday, 3, false, 'en');
+  const coMidweek = applyMidweekSpecialEvent(baseMidweek, 'co-visit', 'en');
+  assert.equal(coMidweek.specialEvent, 'co-visit');
+  assert.ok(coMidweek.parts.some((p) => /1st Service Talk/i.test(p.title)));
+
+  const updatedMidweek = updateMidweekCoVisitDetails(
+    coMidweek,
+    { circuitOverseerName: 'Bro. Miguel Santos', serviceTalkTheme: 'Keep Walking in the Truth' },
+    'en',
+  );
+  assert.deepEqual(parseCoVisitDetails(updatedMidweek.notes), {
+    circuitOverseerName: 'Bro. Miguel Santos',
+    serviceTalkTheme: 'Keep Walking in the Truth',
+  });
+
+  const s140Html = buildMidweekS140Html('Central Congregation', [updatedMidweek], new Map(), {
+    language: 'en',
+  });
+  assert.match(s140Html, /Circuit Overseer Visit/);
+  assert.match(s140Html, /1st Service Talk: Keep Walking in the Truth/);
+  assert.match(s140Html, /Bro\. Miguel Santos/);
+
+  const restoredMidweek = applyMidweekSpecialEvent(updatedMidweek, 'none', 'en');
+  assert.ok(restoredMidweek.parts.some((p) => /Congregation Bible Study/i.test(p.title)));
+
+  const baseWeekend = createEmptyWeekendMeeting('2027-01-03');
+  const coWeekend = updateWeekendCoVisitDetails(
+    applyWeekendSpecialEvent(baseWeekend, 'co-visit'),
+    { circuitOverseerName: 'Bro. Miguel Santos', serviceTalkTheme: 'Remain Loyal to Jehovah' },
+  );
+  assert.equal(coWeekend.visitingSpeakerName, 'Bro. Miguel Santos');
+  assert.equal(coWeekend.visitingCongregation, 'Circuit Overseer');
+  assert.equal(parseCoVisitDetails(coWeekend.notes).serviceTalkTheme, 'Remain Loyal to Jehovah');
 });

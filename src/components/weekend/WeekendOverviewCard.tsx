@@ -26,9 +26,9 @@ export function WeekendOverviewCard({
 }: WeekendOverviewCardProps) {
   const { palette } = useAppTheme();
 
-  const rows: readonly [string, string, boolean, () => void][] = [
-    ['Chairman', chairmanName, meeting.chairmanPublisherId !== null, onPickChairman],
-    ['Opening Prayer', openingPrayerName, meeting.openingPrayerPublisherId !== null, onPickOpeningPrayer],
+  const rows: readonly [string, string, boolean, boolean, () => void][] = [
+    ['Chairman', chairmanName, meeting.chairmanPublisherId !== null, false, onPickChairman],
+    ['Opening Prayer (Chairman)', openingPrayerName, meeting.chairmanPublisherId !== null, true, onPickOpeningPrayer],
   ];
 
   return (
@@ -37,9 +37,10 @@ export function WeekendOverviewCard({
         Opening & Chairman
       </Text>
       <View style={styles.list}>
-        {rows.map(([label, value, assigned, onPress], idx) => (
+        {rows.map(([label, value, assigned, locked, onPress], idx) => (
           <Pressable
             key={label}
+            disabled={locked}
             onPress={onPress}
             style={({ pressed }) => [
               styles.pickRow,
@@ -47,7 +48,7 @@ export function WeekendOverviewCard({
                 borderBottomWidth: 1,
                 borderBottomColor: palette.divider,
               },
-              pressed && { backgroundColor: palette.pressed },
+              !locked && pressed && { backgroundColor: palette.pressed },
             ]}
           >
             <View style={styles.pickText}>
@@ -66,7 +67,13 @@ export function WeekendOverviewCard({
                 {value}
               </Text>
             </View>
-            <ChevronRight size={18} color={palette.textMuted} strokeWidth={1.8} />
+            {locked ? (
+              <Text style={[styles.autoTag, { color: palette.textMuted }]}>
+                Auto
+              </Text>
+            ) : (
+              <ChevronRight size={18} color={palette.textMuted} strokeWidth={1.8} />
+            )}
           </Pressable>
         ))}
       </View>
@@ -98,4 +105,5 @@ const styles = StyleSheet.create({
   pickText: { flex: 1, gap: 2 },
   pickLabel: { fontSize: 12, fontWeight: '500' },
   pickValue: { fontSize: 15 },
+  autoTag: { fontSize: 11, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.4 },
 });

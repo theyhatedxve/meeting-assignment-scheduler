@@ -6,6 +6,7 @@ import { AnimatedSection } from '../../components/common/AnimatedSection';
 import { AppButton } from '../../components/common/AppButton';
 import { AppCard } from '../../components/common/AppCard';
 import { AppScreen } from '../../components/common/AppScreen';
+import { CoVisitCard } from '../../components/common/CoVisitCard';
 import { LocalClockPill } from '../../components/common/LocalClockPill';
 import { SegmentedControl } from '../../components/common/SegmentedControl';
 import { StagePublisherPickerModal } from '../../components/common/StagePublisherPickerModal';
@@ -19,6 +20,11 @@ import { loadCongregationSettings } from '../../data/repositories/congregationRe
 import { listTechnicalAssignmentsOnDate } from '../../data/repositories/midweekScheduleRepo';
 import { listPublishersByScope } from '../../data/repositories/publisherRepo';
 import { listWeekendLastAssignedDates, loadWeekendMeeting, saveWeekendMeeting } from '../../data/repositories/weekendScheduleRepo';
+import {
+  applyWeekendSpecialEvent,
+  parseCoVisitDetails,
+  updateWeekendCoVisitDetails,
+} from '../../domain/common/coVisit';
 import { addDays, nextWeekdayDate } from '../../domain/common/dates';
 import type { DatedAssignmentRef } from '../../domain/conflicts/sameDayConflicts';
 import type { WolLanguage } from '../../domain/imports/wolParser';
@@ -144,7 +150,12 @@ export default function WeekendScreen() {
   const handleCycleEvent = () => {
     if (!meeting) return;
     const idx = SPECIAL_EVENT_OPTIONS.findIndex((o) => o.key === meeting.specialEvent);
-    setMeeting({ ...meeting, specialEvent: SPECIAL_EVENT_OPTIONS[(idx + 1) % SPECIAL_EVENT_OPTIONS.length]!.key });
+    const next = SPECIAL_EVENT_OPTIONS[(idx + 1) % SPECIAL_EVENT_OPTIONS.length]!.key;
+    const updated = applyWeekendSpecialEvent(meeting, next);
+    setMeeting(updated);
+    if (next === 'co-visit') {
+      setSpeakerMode('visiting');
+    }
   };
 
   if (!meeting) return <AppScreen><Text style={{ color: palette.textMuted }}>Loading...</Text></AppScreen>;
@@ -163,8 +174,13 @@ export default function WeekendScreen() {
   }[activeField] : null;
 
   const handleSelectPublisher = (pubId: string | null) => {
-    if (activeField === 'chairman') setMeeting({ ...meeting, chairmanPublisherId: pubId });
-    if (activeField === 'openingPrayer') setMeeting({ ...meeting, openingPrayerPublisherId: pubId });
+    if (activeField === 'chairman') {
+      setMeeting({
+        ...meeting,
+        chairmanPublisherId: pubId,
+        openingPrayerPublisherId: pubId,
+      });
+    }
     if (activeField === 'speaker') setMeeting({ ...meeting, speakerPublisherId: pubId, visitingSpeakerName: null, visitingCongregation: null });
     if (activeField === 'wtConductor') setMeeting({ ...meeting, wtConductorPublisherId: pubId });
     if (activeField === 'wtReader') setMeeting({ ...meeting, wtReaderPublisherId: pubId });
@@ -203,6 +219,17 @@ export default function WeekendScreen() {
         </AppCard>
       ) : (
         <>
+          {meeting.specialEvent === 'co-visit' ? (
+            <CoVisitCard
+              mode="weekend"
+              details={parseCoVisitDetails(meeting.notes)}
+              onChangeDetails={(details) => {
+                setSpeakerMode('visiting');
+                setMeeting(updateWeekendCoVisitDetails(meeting, details));
+              }}
+            />
+          ) : null}
+
           <SegmentedControl options={WEEKEND_TABS} value={activeTab} onChange={setActiveTab} />
 
           <AnimatedSection key={activeTab} distance={8} duration={190}>
@@ -210,10 +237,14 @@ export default function WeekendScreen() {
             <WeekendOverviewCard
               meeting={meeting}
               chairmanName={nameOf(meeting.chairmanPublisherId)}
-              openingPrayerName={nameOf(meeting.openingPrayerPublisherId)}
+              openingPrayerName={
+                meeting.chairmanPublisherId
+                  ? nameOf(meeting.chairmanPublisherId)
+                  : 'Same as Chairman'
+              }
               onChangeMeeting={setMeeting}
               onPickChairman={() => setActiveField('chairman')}
-              onPickOpeningPrayer={() => setActiveField('openingPrayer')}
+              onPickOpeningPrayer={() => setActiveField('chairman')}
             />
           ) : activeTab === 'talk' ? (
             <WeekendPublicTalkCard

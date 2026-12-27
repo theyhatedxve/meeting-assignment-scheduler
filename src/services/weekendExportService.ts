@@ -1,3 +1,4 @@
+import { parseCoVisitDetails } from '../domain/common/coVisit';
 import { formatReadableDate } from '../domain/common/dates';
 import type { WeekendExportModel } from '../components/export/WeekendScheduleCard';
 import { exportScheduleHtmlAsPdf } from './exportService';
@@ -19,19 +20,38 @@ export async function exportWeekendSchedulePdf(
   model: WeekendExportModel,
 ): Promise<string> {
   const { meeting, nameById } = model;
+  const isCoVisit = meeting.specialEvent === 'co-visit';
+  const coDetails = isCoVisit ? parseCoVisitDetails(meeting.notes) : null;
+  const coSpeakerName =
+    coDetails?.circuitOverseerName ||
+    meeting.visitingSpeakerName ||
+    'Circuit Overseer';
+
   const speaker = meeting.visitingSpeakerName
     ? `${meeting.visitingSpeakerName}${meeting.visitingCongregation ? ` (${meeting.visitingCongregation})` : ''}`
     : who(meeting.speakerPublisherId, nameById);
 
-  const rows: readonly [string, string][] = [
+  const rows: readonly (readonly [string, string])[] = [
     ['Chairman', who(meeting.chairmanPublisherId, nameById)],
-    ['Opening Song & Prayer', `${meeting.openingSong || '—'} • ${who(meeting.openingPrayerPublisherId, nameById)}`],
+    ['Opening Song & Prayer', `${meeting.openingSong || '—'} • ${who(meeting.chairmanPublisherId, nameById)}`],
     ['Public Talk Theme', meeting.publicTalkTheme || '—'],
     ['Outline #', meeting.publicTalkOutlineNo || '—'],
     ['Public Talk Speaker', speaker],
     ['Middle Song', meeting.middleSong || '—'],
-    ['Watchtower Conductor', who(meeting.wtConductorPublisherId, nameById)],
-    ['Watchtower Reader', who(meeting.wtReaderPublisherId, nameById)],
+    [
+      isCoVisit ? 'Watchtower Conductor (30 min)' : 'Watchtower Conductor',
+      who(meeting.wtConductorPublisherId, nameById),
+    ],
+    ...(isCoVisit
+      ? ([
+          [
+            'Concluding Service Talk (30 min)',
+            coDetails?.serviceTalkTheme
+              ? `${coDetails.serviceTalkTheme} — ${coSpeakerName}`
+              : coSpeakerName,
+          ],
+        ] as const)
+      : ([['Watchtower Reader', who(meeting.wtReaderPublisherId, nameById)]] as const)),
     ['Closing Song & Prayer', `${meeting.closingSong || '—'} • ${who(meeting.closingPrayerPublisherId, nameById)}`],
   ];
 
@@ -61,7 +81,7 @@ export async function exportWeekendSchedulePdf(
 <body>
   <div class="head">
     <h1>${esc(model.congregationName || 'Congregation Schedule')}</h1>
-    <p class="sub">Weekend Meeting &bull; ${esc(formatReadableDate(meeting.meetingDate))}</p>
+    <p class="sub">Weekend Meeting &bull; ${esc(formatReadableDate(meeting.meetingDate))}${isCoVisit ? ' &bull; Circuit Overseer Visit' : ''}</p>
   </div>
   <table>${rowsHtml}</table>
 </body>

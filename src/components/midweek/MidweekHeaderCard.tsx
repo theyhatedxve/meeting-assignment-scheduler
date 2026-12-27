@@ -39,7 +39,7 @@ export function MidweekHeaderCard({
     ...(enableAux
       ? ([['auxCounselor', 'Auxiliary Counselor', meeting.auxCounselorPublisherId]] as const)
       : []),
-    ['openingPrayer', 'Opening Prayer', meeting.openingPrayerPublisherId],
+    ['openingPrayer', 'Opening Prayer (Chairman)', meeting.chairmanPublisherId],
     ['closingPrayer', 'Closing Prayer', meeting.closingPrayerPublisherId],
   ];
 
@@ -52,9 +52,11 @@ export function MidweekHeaderCard({
         <View style={styles.list}>
           {rows.map(([field, label, pubId], idx) => {
             const assigned = pubId !== null;
+            const isLockedToChairman = field === 'openingPrayer';
             return (
               <Pressable
                 key={field}
+                disabled={isLockedToChairman}
                 onPress={() => onPickField(field)}
                 style={({ pressed }) => [
                   styles.pickRow,
@@ -62,7 +64,7 @@ export function MidweekHeaderCard({
                     borderBottomWidth: 1,
                     borderBottomColor: palette.divider,
                   },
-                  pressed && { backgroundColor: palette.pressed },
+                  !isLockedToChairman && pressed && { backgroundColor: palette.pressed },
                 ]}
               >
                 <View style={styles.pickText}>
@@ -78,10 +80,20 @@ export function MidweekHeaderCard({
                       },
                     ]}
                   >
-                    {nameOf(pubId)}
+                    {isLockedToChairman
+                      ? assigned
+                        ? nameOf(pubId)
+                        : 'Same as Chairman'
+                      : nameOf(pubId)}
                   </Text>
                 </View>
-                <ChevronRight size={18} color={palette.textMuted} strokeWidth={1.8} />
+                {isLockedToChairman ? (
+                  <Text style={[styles.autoTag, { color: palette.textMuted }]}>
+                    Auto
+                  </Text>
+                ) : (
+                  <ChevronRight size={18} color={palette.textMuted} strokeWidth={1.8} />
+                )}
               </Pressable>
             );
           })}
@@ -154,6 +166,7 @@ const styles = StyleSheet.create({
   pickText: { flex: 1, gap: 2 },
   pickLabel: { fontSize: 12, fontWeight: '500' },
   pickValue: { fontSize: 15 },
+  autoTag: { fontSize: 11, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.4 },
   songRow: { flexDirection: 'row', gap: SPACING.sm },
   songBox: { flex: 1 },
 });

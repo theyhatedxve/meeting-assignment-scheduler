@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { LIGHT_PALETTE, RADII, SPACING } from '../../constants/theme';
+import { parseCoVisitDetails } from '../../domain/common/coVisit';
 import { formatReadableDate } from '../../domain/common/dates';
 import type { WeekendMeeting } from '../../domain/weekend/types';
 
@@ -17,19 +18,38 @@ function who(id: string | null, map: ReadonlyMap<string, string>): string {
 
 export function WeekendScheduleCard({ model }: { readonly model: WeekendExportModel }) {
   const { meeting, nameById } = model;
+  const isCoVisit = meeting.specialEvent === 'co-visit';
+  const coDetails = isCoVisit ? parseCoVisitDetails(meeting.notes) : null;
+  const coSpeakerName =
+    coDetails?.circuitOverseerName ||
+    meeting.visitingSpeakerName ||
+    'Circuit Overseer';
+
   const speakerLabel = meeting.visitingSpeakerName
     ? `${meeting.visitingSpeakerName}${meeting.visitingCongregation ? ` (${meeting.visitingCongregation})` : ''}`
     : who(meeting.speakerPublisherId, nameById);
 
-  const rows: readonly [string, string][] = [
+  const rows: readonly (readonly [string, string])[] = [
     ['Chairman', who(meeting.chairmanPublisherId, nameById)],
-    ['Opening', `Song ${meeting.openingSong || '—'}  •  ${who(meeting.openingPrayerPublisherId, nameById)}`],
+    ['Opening', `Song ${meeting.openingSong || '—'}  •  ${who(meeting.chairmanPublisherId, nameById)}`],
     ['Public Talk', meeting.publicTalkTheme || '—'],
     ['Outline #', meeting.publicTalkOutlineNo || '—'],
     ['Speaker', speakerLabel],
     ['Middle Song', meeting.middleSong || '—'],
-    ['WT Conductor', who(meeting.wtConductorPublisherId, nameById)],
-    ['WT Reader', who(meeting.wtReaderPublisherId, nameById)],
+    [
+      isCoVisit ? 'WT Conductor (30m)' : 'WT Conductor',
+      who(meeting.wtConductorPublisherId, nameById),
+    ],
+    ...(isCoVisit
+      ? ([
+          [
+            'Service Talk (30m)',
+            coDetails?.serviceTalkTheme
+              ? `${coDetails.serviceTalkTheme} — ${coSpeakerName}`
+              : coSpeakerName,
+          ],
+        ] as const)
+      : ([['WT Reader', who(meeting.wtReaderPublisherId, nameById)]] as const)),
     ['Closing', `Song ${meeting.closingSong || '—'}  •  ${who(meeting.closingPrayerPublisherId, nameById)}`],
   ];
 
@@ -41,6 +61,7 @@ export function WeekendScheduleCard({ model }: { readonly model: WeekendExportMo
         </Text>
         <Text style={styles.meta}>
           Weekend Meeting  •  {formatReadableDate(meeting.meetingDate)}
+          {isCoVisit ? '  •  Circuit Overseer Visit' : ''}
         </Text>
       </View>
 

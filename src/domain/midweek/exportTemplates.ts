@@ -1,3 +1,7 @@
+import {
+  isCoServiceTalkPartTitle,
+  parseCoVisitDetails,
+} from '../common/coVisit';
 import { isCalendarDate } from '../common/dates';
 import type { WolLanguage } from '../imports/wolParser';
 import type {
@@ -318,7 +322,7 @@ function renderS140Week(
   let runtime = 0;
   const rows: string[] = [];
 
-  // 1. Opening Song & Prayer
+  // 1. Opening Song & Prayer (always the Chairman)
   const openSongText = meeting.openingSong.trim()
     ? `${strings.song} ${meeting.openingSong.trim()}`
     : strings.song;
@@ -330,7 +334,7 @@ function renderS140Week(
       titleText: openSongText,
       label: strings.prayer,
       auxAssignee: null,
-      mainAssignee: resolveSingle(meeting.openingPrayerPublisherId, nameById),
+      mainAssignee: resolveSingle(meeting.chairmanPublisherId, nameById),
     }),
   );
   runtime += 4;
@@ -407,17 +411,30 @@ function renderS140Week(
   );
   runtime += 3;
 
+  const coDetails =
+    meeting.specialEvent === 'co-visit'
+      ? parseCoVisitDetails(meeting.notes)
+      : null;
+
   for (const pair of pairSectionParts(meeting.parts, 'living', false)) {
     const part = pair.main!;
+    const isCoTalk =
+      meeting.specialEvent === 'co-visit' && isCoServiceTalkPartTitle(part.title);
+    const mainAssignee = isCoTalk
+      ? {
+          text: coDetails?.circuitOverseerName || 'Circuit Overseer',
+          faded: false,
+        }
+      : resolvePartAssignee(part, nameById);
     rows.push(
       renderPartRow({
         gridClass,
         hasAux,
         runtime: formatRuntime(startTime, runtime),
         titleText: `${part.title} (${part.durationMinutes} min.)`,
-        label: inferPartLabel(part, null, strings),
+        label: isCoTalk ? null : inferPartLabel(part, null, strings),
         auxAssignee: null,
-        mainAssignee: resolvePartAssignee(part, nameById),
+        mainAssignee,
       }),
     );
     runtime += part.durationMinutes;

@@ -100,9 +100,14 @@ export function MidweekModals({
             onSetPartPickRole(null);
             return;
           }
-          if (headerPickField === 'chairman') onChangeMeeting({ ...meeting, chairmanPublisherId: pubId });
+          if (headerPickField === 'chairman') {
+            onChangeMeeting({
+              ...meeting,
+              chairmanPublisherId: pubId,
+              openingPrayerPublisherId: pubId,
+            });
+          }
           if (headerPickField === 'auxCounselor') onChangeMeeting({ ...meeting, auxCounselorPublisherId: pubId });
-          if (headerPickField === 'openingPrayer') onChangeMeeting({ ...meeting, openingPrayerPublisherId: pubId });
           if (headerPickField === 'closingPrayer') onChangeMeeting({ ...meeting, closingPrayerPublisherId: pubId });
           onClosePicker();
         }}

@@ -57,6 +57,7 @@ export function normalizeWeekendMeeting(meeting: WeekendMeeting): WeekendMeeting
   const hasVisiting = Boolean(meeting.visitingSpeakerName?.trim());
   return {
     ...meeting,
+    openingPrayerPublisherId: meeting.chairmanPublisherId,
     openingSong: meeting.openingSong.trim(),
     middleSong: meeting.middleSong.trim(),
     closingSong: meeting.closingSong.trim(),

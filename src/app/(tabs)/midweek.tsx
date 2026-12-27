@@ -6,6 +6,7 @@ import { AnimatedSection } from '../../components/common/AnimatedSection';
 import { AppButton } from '../../components/common/AppButton';
 import { AppCard } from '../../components/common/AppCard';
 import { AppScreen } from '../../components/common/AppScreen';
+import { CoVisitCard } from '../../components/common/CoVisitCard';
 import { LocalClockPill } from '../../components/common/LocalClockPill';
 import { SegmentedControl } from '../../components/common/SegmentedControl';
 import {
@@ -25,6 +26,11 @@ import {
   saveMidweekMeeting,
 } from '../../data/repositories/midweekScheduleRepo';
 import { listPublishersByScope } from '../../data/repositories/publisherRepo';
+import {
+  applyMidweekSpecialEvent,
+  parseCoVisitDetails,
+  updateMidweekCoVisitDetails,
+} from '../../domain/common/coVisit';
 import { addDays, todayCalendarDate } from '../../domain/common/dates';
 import type { DatedAssignmentRef } from '../../domain/conflicts/sameDayConflicts';
 import type { WolLanguage } from '../../domain/imports/wolParser';
@@ -160,7 +166,7 @@ export default function MidweekScreen() {
     if (!meeting) return;
     const idx = SPECIAL_EVENT_OPTIONS.findIndex((o) => o.key === meeting.specialEvent);
     const next = SPECIAL_EVENT_OPTIONS[(idx + 1) % SPECIAL_EVENT_OPTIONS.length]!.key;
-    setMeeting({ ...meeting, specialEvent: next });
+    setMeeting(applyMidweekSpecialEvent(meeting, next, programLanguage));
   };
 
   const handleAddPart = (section: MidweekSection) => {
@@ -213,6 +219,18 @@ export default function MidweekScreen() {
         </AppCard>
       ) : (
         <>
+          {meeting.specialEvent === 'co-visit' ? (
+            <CoVisitCard
+              mode="midweek"
+              details={parseCoVisitDetails(meeting.notes)}
+              onChangeDetails={(details) =>
+                setMeeting(
+                  updateMidweekCoVisitDetails(meeting, details, programLanguage),
+                )
+              }
+            />
+          ) : null}
+
           <SegmentedControl
             options={KHMS_TABS}
             value={activeTab}
