@@ -39,6 +39,10 @@ function RootNavigator() {
           name="import/publishers"
           options={{ title: 'Import Publishers' }}
         />
+        <Stack.Screen
+          name="settings/congregation-profile"
+          options={{ title: 'Congregation Profile' }}
+        />
       </Stack>
     </>
   );

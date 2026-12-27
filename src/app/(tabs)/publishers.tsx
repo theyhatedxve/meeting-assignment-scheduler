@@ -1,21 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ChevronRight, Plus, Search, Upload } from 'lucide-react-native';
-import { AppButton } from '../../components/common/AppButton';
+import { ChevronRight, Search, X } from 'lucide-react-native';
 import { AppCard } from '../../components/common/AppCard';
-import { AppInput } from '../../components/common/AppInput';
 import { AppScreen } from '../../components/common/AppScreen';
-import { SegmentedControl } from '../../components/common/SegmentedControl';
 import { PublisherFormModal } from '../../components/publishers/PublisherFormModal';
-import { RADII, SPACING } from '../../constants/theme';
+import { PublisherHeroCard } from '../../components/publishers/PublisherHeroCard';
+import { CARD_SHADOW, RADII, SPACING } from '../../constants/theme';
 import {
   createPublisher,
   listPublishersByScope,
   updatePublisher,
 } from '../../data/repositories/publisherRepo';
 import {
-  PUBLISHER_SCOPES,
   publisherStandingLabel,
   type Publisher,
   type PublisherDraft,
@@ -26,9 +23,14 @@ import { useAppTheme } from '../../state/ThemeContext';
 
 function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/);
-  const first = parts[0]?.[0] ?? '';
-  const second = parts[1]?.[0] ?? '';
-  return (first + second).toUpperCase() || '?';
+  return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?';
+}
+
+function buildSubtitle(pub: Publisher, scope: PublisherScope): string | null {
+  const standing = publisherStandingLabel(pub.standing);
+  const gender = scope !== 'technical' ? (pub.gender === 'sister' ? 'Sister' : 'Brother') : null;
+  const parts = [standing, gender].filter(Boolean);
+  return parts.length > 0 ? parts.join(' • ') : null;
 }
 
 export default function PublishersScreen() {
@@ -44,20 +46,23 @@ export default function PublishersScreen() {
   const [editing, setEditing] = useState<Publisher | null>(null);
 
   const loadList = useCallback(async () => {
-    const rows = await listPublishersByScope(scope, true);
-    setPublishers(rows);
+    setPublishers(await listPublishersByScope(scope, true));
   }, [scope]);
 
   useEffect(() => {
     loadList();
   }, [loadList, revision]);
 
+  const { activeCount, inactiveCount } = useMemo(() => {
+    const active = publishers.filter((p) => p.isActive).length;
+    return { activeCount: active, inactiveCount: publishers.length - active };
+  }, [publishers]);
+
   const visiblePublishers = useMemo(() => {
     const q = search.trim().toLowerCase();
     return publishers.filter((p) => {
       if (!showInactive && !p.isActive) return false;
-      if (q && !p.displayName.toLowerCase().includes(q)) return false;
-      return true;
+      return !q || p.displayName.toLowerCase().includes(q);
     });
   }, [publishers, search, showInactive]);
 
@@ -76,61 +81,80 @@ export default function PublishersScreen() {
       <View style={styles.headerBlock}>
         <Text style={[styles.title, { color: palette.text }]}>Publishers</Text>
         <Text style={[styles.subtitle, { color: palette.textMuted }]}>
-          Separate local rosters for Technical, Midweek, and Weekend schedules
+          Local rosters for Technical, Midweek, and Weekend
         </Text>
       </View>
 
-      <SegmentedControl
-        options={PUBLISHER_SCOPES}
-        value={scope}
-        onChange={setScope}
+      <PublisherHeroCard
+        scope={scope}
+        activeCount={activeCount}
+        inactiveCount={inactiveCount}
+        onChangeScope={setScope}
+        onAdd={() => {
+          setEditing(null);
+          setModalOpen(true);
+        }}
+        onImport={() => router.push({ pathname: '/import/publishers', params: { scope } })}
       />
 
-      <View style={styles.topActions}>
-        <AppButton
-          label="Add Publisher"
-          icon={<Plus size={17} color={palette.onAccent} strokeWidth={2.2} />}
-          onPress={() => {
-            setEditing(null);
-            setModalOpen(true);
-          }}
-          style={styles.actionBtn}
-        />
-        <AppButton
-          label="Import List"
-          variant="secondary"
-          icon={<Upload size={16} color={palette.text} strokeWidth={2} />}
-          onPress={() =>
-            router.push({
-              pathname: '/import/publishers',
-              params: { scope },
-            })
-          }
-          style={styles.actionBtn}
-        />
+      <View style={styles.searchRow}>
+        <View
+          style={[
+            styles.searchBox,
+            !palette.isDark && CARD_SHADOW,
+            { backgroundColor: palette.card, borderColor: palette.divider },
+          ]}
+        >
+          <Search size={16} color={palette.textMuted} strokeWidth={2} />
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Search roster..."
+            placeholderTextColor={palette.textMuted}
+            returnKeyType="search"
+            style={[styles.searchInput, { color: palette.text }]}
+          />
+          {search.length > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Clear search"
+              hitSlop={8}
+              onPress={() => setSearch('')}
+            >
+              <X size={15} color={palette.textMuted} strokeWidth={2} />
+            </Pressable>
+          ) : null}
+        </View>
+
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityState={{ checked: showInactive }}
+          accessibilityLabel="Show inactive publishers"
+          onPress={() => setShowInactive((prev) => !prev)}
+          style={({ pressed }) => [
+            styles.filterChip,
+            !palette.isDark && !showInactive && CARD_SHADOW,
+            {
+              backgroundColor: showInactive ? palette.accent : palette.card,
+              borderColor: showInactive ? palette.accent : palette.divider,
+              opacity: pressed ? 0.8 : 1,
+            },
+          ]}
+        >
+          <Text
+            style={[
+              styles.filterChipText,
+              { color: showInactive ? palette.onAccent : palette.textMuted },
+            ]}
+          >
+            Inactive
+          </Text>
+        </Pressable>
       </View>
 
       <AppCard>
-        <AppInput
-          label="Filter roster"
-          value={search}
-          onChangeText={setSearch}
-          placeholder="Search by name..."
-          leftIcon={<Search size={17} color={palette.textMuted} strokeWidth={1.9} />}
-        />
-        <View style={styles.toggleRow}>
-          <Text style={[styles.toggleLabel, { color: palette.textMuted }]}>
-            Show inactive publishers
-          </Text>
-          <Switch value={showInactive} onValueChange={setShowInactive} />
-        </View>
-      </AppCard>
-
-      <AppCard>
         <View style={styles.listHeader}>
-          <Text style={[styles.sectionTitle, { color: palette.text }]}>
-            Roster
-          </Text>
+          <Text style={[styles.sectionTitle, { color: palette.text }]}>Roster</Text>
           <Text style={[styles.count, { color: palette.textMuted }]}>
             {visiblePublishers.length}
           </Text>
@@ -138,13 +162,14 @@ export default function PublishersScreen() {
 
         {visiblePublishers.length === 0 ? (
           <Text style={[styles.empty, { color: palette.textMuted }]}>
-            No publishers in this roster yet. Add someone manually or import from
-            CSV, PNG, or PDF.
+            {search.trim()
+              ? 'No publishers match your search.'
+              : 'No publishers in this roster yet. Tap Add or Import above.'}
           </Text>
         ) : (
           <View style={styles.list}>
             {visiblePublishers.map((pub, idx) => {
-              const standing = publisherStandingLabel(pub.standing);
+              const metaText = buildSubtitle(pub, scope);
               return (
                 <Pressable
                   key={pub.id}
@@ -165,21 +190,13 @@ export default function PublishersScreen() {
                   <View
                     style={[
                       styles.avatar,
-                      {
-                        backgroundColor: pub.isActive
-                          ? palette.accentSoft
-                          : palette.elevated,
-                      },
+                      { backgroundColor: pub.isActive ? palette.accentSoft : palette.elevated },
                     ]}
                   >
                     <Text
                       style={[
                         styles.avatarText,
-                        {
-                          color: pub.isActive
-                            ? palette.accent
-                            : palette.textMuted,
-                        },
+                        { color: pub.isActive ? palette.accent : palette.textMuted },
                       ]}
                     >
                       {initialsOf(pub.displayName)}
@@ -187,40 +204,27 @@ export default function PublishersScreen() {
                   </View>
 
                   <View style={styles.rowMain}>
-                    <Text style={[styles.name, { color: palette.text }]}>
+                    <Text numberOfLines={1} style={[styles.name, { color: palette.text }]}>
                       {pub.displayName}
                     </Text>
-                    <View style={styles.badges}>
-                      {standing ? (
-                        <Text style={[styles.meta, { color: palette.textMuted }]}>
-                          {standing}
-                        </Text>
-                      ) : null}
-                      {scope !== 'technical' ? (
-                        <Text style={[styles.meta, { color: palette.textMuted }]}>
-                          {standing ? '• ' : ''}
-                          {pub.gender === 'sister' ? 'Sister' : 'Brother'}
-                        </Text>
-                      ) : null}
-                      {!pub.isActive ? (
-                        <View
-                          style={[
-                            styles.inactivePill,
-                            { backgroundColor: palette.elevated },
-                          ]}
-                        >
-                          <Text
-                            style={[
-                              styles.inactiveText,
-                              { color: palette.textMuted },
-                            ]}
-                          >
-                            Inactive
+                    {metaText || !pub.isActive ? (
+                      <View style={styles.badges}>
+                        {metaText ? (
+                          <Text numberOfLines={1} style={[styles.meta, { color: palette.textMuted }]}>
+                            {metaText}
                           </Text>
-                        </View>
-                      ) : null}
-                    </View>
+                        ) : null}
+                        {!pub.isActive ? (
+                          <View style={[styles.inactivePill, { backgroundColor: palette.elevated }]}>
+                            <Text style={[styles.inactiveText, { color: palette.textMuted }]}>
+                              Inactive
+                            </Text>
+                          </View>
+                        ) : null}
+                      </View>
+                    ) : null}
                   </View>
+
                   <ChevronRight size={18} color={palette.textMuted} strokeWidth={1.8} />
                 </Pressable>
               );
@@ -244,25 +248,34 @@ const styles = StyleSheet.create({
   headerBlock: { gap: 4, paddingTop: SPACING.xs },
   title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.5 },
   subtitle: { fontSize: 13, lineHeight: 18 },
-  topActions: { flexDirection: 'row', gap: SPACING.sm },
-  actionBtn: { flex: 1 },
-  toggleRow: {
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  searchBox: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: RADII.pill,
+    borderWidth: 1,
+    paddingHorizontal: SPACING.md + 2,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: SPACING.sm,
   },
-  toggleLabel: { fontSize: 13, fontWeight: '500' },
-  listHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  searchInput: { flex: 1, fontSize: 14, paddingVertical: 8 },
+  filterChip: {
+    minHeight: 44,
+    paddingHorizontal: SPACING.md + 2,
+    borderRadius: RADII.pill,
+    borderWidth: 1,
     alignItems: 'center',
+    justifyContent: 'center',
   },
+  filterChipText: { fontSize: 13, fontWeight: '600' },
+  listHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sectionTitle: { fontSize: 16, fontWeight: '700', letterSpacing: -0.2 },
   count: { fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
   empty: { fontSize: 14, lineHeight: 20, paddingVertical: SPACING.md },
   list: { marginHorizontal: -SPACING.sm },
   row: {
-    minHeight: 60,
+    minHeight: 58,
     paddingHorizontal: SPACING.sm,
     paddingVertical: SPACING.sm + 2,
     borderRadius: RADII.sm,
@@ -270,22 +283,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: SPACING.md,
   },
-  avatar: {
-    width: 38,
-    height: 38,
-    borderRadius: RADII.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  avatar: { width: 38, height: 38, borderRadius: RADII.pill, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontSize: 13, fontWeight: '700' },
   rowMain: { flex: 1, gap: 2 },
   name: { fontSize: 15, fontWeight: '600' },
   badges: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
-  meta: { fontSize: 12 },
-  inactivePill: {
-    borderRadius: RADII.pill,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 2,
-  },
+  meta: { fontSize: 12, fontVariant: ['tabular-nums'] },
+  inactivePill: { borderRadius: RADII.pill, paddingHorizontal: SPACING.sm, paddingVertical: 2 },
   inactiveText: { fontSize: 11, fontWeight: '600' },
 });

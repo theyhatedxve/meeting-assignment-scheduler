@@ -1,0 +1,219 @@
+import React from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import {
+  ChevronLeft,
+  ChevronRight,
+  CloudDownload,
+} from 'lucide-react-native';
+import { CARD_SHADOW, RADII, SPACING } from '../../constants/theme';
+import { formatReadableDate } from '../../domain/common/dates';
+import {
+  SPECIAL_EVENT_OPTIONS,
+  type SpecialEventType,
+} from '../../domain/midweek/types';
+import { useAppTheme } from '../../state/ThemeContext';
+
+interface WeekendHeroCardProps {
+  readonly meetingDate: string;
+  readonly wtStudyTitle: string;
+  readonly specialEvent: SpecialEventType;
+  readonly assignedCount: number;
+  readonly totalCount: number;
+  readonly fetchingWol: boolean;
+  readonly onPrevWeek: () => void;
+  readonly onNextWeek: () => void;
+  readonly onFetchWol: () => void;
+  readonly onCycleSpecialEvent: () => void;
+}
+
+export function WeekendHeroCard({
+  meetingDate,
+  wtStudyTitle,
+  specialEvent,
+  assignedCount,
+  totalCount,
+  fetchingWol,
+  onPrevWeek,
+  onNextWeek,
+  onFetchWol,
+  onCycleSpecialEvent,
+}: WeekendHeroCardProps) {
+  const { palette } = useAppTheme();
+
+  const heroBg = palette.accent;
+  const heroFg = palette.onAccent;
+  const heroMuted = palette.isDark ? '#555555' : '#A8A8A8';
+  const heroSurface = palette.isDark
+    ? 'rgba(0,0,0,0.08)'
+    : 'rgba(255,255,255,0.12)';
+
+  const eventLabel =
+    SPECIAL_EVENT_OPTIONS.find((e) => e.key === specialEvent)?.label ?? 'Normal';
+  const ratio = totalCount > 0 ? Math.round((assignedCount / totalCount) * 100) : 0;
+
+  return (
+    <View
+      style={[
+        styles.hero,
+        !palette.isDark && CARD_SHADOW,
+        { backgroundColor: heroBg },
+      ]}
+    >
+      <View style={styles.topRow}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Change meeting type"
+          onPress={onCycleSpecialEvent}
+          style={({ pressed }) => [
+            styles.eventPill,
+            { backgroundColor: heroSurface, opacity: pressed ? 0.8 : 1 },
+          ]}
+        >
+          <Text style={[styles.eventText, { color: heroFg }]}>
+            {eventLabel}
+          </Text>
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Extract Weekend program from WOL"
+          disabled={fetchingWol}
+          onPress={onFetchWol}
+          style={({ pressed }) => [
+            styles.wolBtn,
+            { backgroundColor: heroSurface, opacity: pressed ? 0.8 : 1 },
+          ]}
+        >
+          {fetchingWol ? (
+            <ActivityIndicator size="small" color={heroFg} />
+          ) : (
+            <>
+              <CloudDownload size={15} color={heroFg} strokeWidth={2} />
+              <Text style={[styles.wolText, { color: heroFg }]}>WOL</Text>
+            </>
+          )}
+        </Pressable>
+      </View>
+
+      <View style={styles.dateRow}>
+        <Pressable
+          accessibilityLabel="Previous weekend"
+          onPress={onPrevWeek}
+          style={({ pressed }) => [
+            styles.stepBtn,
+            { backgroundColor: heroSurface, opacity: pressed ? 0.75 : 1 },
+          ]}
+        >
+          <ChevronLeft size={20} color={heroFg} strokeWidth={2.2} />
+        </Pressable>
+
+        <View style={styles.dateCenter}>
+          <Text style={[styles.readableDate, { color: heroFg }]}>
+            {formatReadableDate(meetingDate)}
+          </Text>
+          <Text style={[styles.subtitle, { color: heroMuted }]} numberOfLines={1}>
+            {wtStudyTitle || 'Tap WOL to import Watchtower study'}
+          </Text>
+        </View>
+
+        <Pressable
+          accessibilityLabel="Next weekend"
+          onPress={onNextWeek}
+          style={({ pressed }) => [
+            styles.stepBtn,
+            { backgroundColor: heroSurface, opacity: pressed ? 0.75 : 1 },
+          ]}
+        >
+          <ChevronRight size={20} color={heroFg} strokeWidth={2.2} />
+        </Pressable>
+      </View>
+
+      {specialEvent !== 'assembly' ? (
+        <View style={styles.progressWrap}>
+          <View style={styles.progressHead}>
+            <Text style={[styles.progressLabel, { color: heroMuted }]}>
+              Roles assigned
+            </Text>
+            <Text style={[styles.progressCount, { color: heroFg }]}>
+              {assignedCount}/{totalCount}
+            </Text>
+          </View>
+          <View style={[styles.track, { backgroundColor: heroSurface }]}>
+            <View
+              style={[
+                styles.fill,
+                { backgroundColor: heroFg, width: `${ratio}%` },
+              ]}
+            />
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  hero: {
+    borderRadius: RADII.card + 2,
+    padding: SPACING.lg,
+    gap: SPACING.md + 2,
+  },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.xs,
+  },
+  eventPill: {
+    minHeight: 34,
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADII.pill,
+    justifyContent: 'center',
+  },
+  eventText: { fontSize: 12, fontWeight: '700' },
+  wolBtn: {
+    minHeight: 34,
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADII.pill,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  wolText: { fontSize: 12, fontWeight: '700' },
+  dateRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
+  stepBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: RADII.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dateCenter: { flex: 1, alignItems: 'center', gap: 2 },
+  readableDate: {
+    fontSize: 16,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+    textAlign: 'center',
+  },
+  subtitle: { fontSize: 12, fontWeight: '500', textAlign: 'center' },
+  progressWrap: { gap: 5 },
+  progressHead: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  progressLabel: { fontSize: 11, fontWeight: '500' },
+  progressCount: {
+    fontSize: 12,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  track: { height: 4, borderRadius: RADII.pill, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: RADII.pill },
+});

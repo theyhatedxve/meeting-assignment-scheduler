@@ -1,43 +1,39 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Download } from 'lucide-react-native';
+import { Check, ChevronRight, Share2 } from 'lucide-react-native';
 import { AppButton } from '../../components/common/AppButton';
 import { AppCard } from '../../components/common/AppCard';
 import { AppInput } from '../../components/common/AppInput';
 import { AppScreen } from '../../components/common/AppScreen';
+import { SegmentedControl } from '../../components/common/SegmentedControl';
 import { StagePublisherPickerModal } from '../../components/common/StagePublisherPickerModal';
-import { WeekNavigationCard } from '../../components/common/WeekNavigationCard';
+import { WeekendHeroCard } from '../../components/weekend/WeekendHeroCard';
 import { WeekendPublicTalkCard } from '../../components/weekend/WeekendPublicTalkCard';
 import { WeekendWatchtowerCard } from '../../components/weekend/WeekendWatchtowerCard';
-import { SPACING } from '../../constants/theme';
+import { RADII, SPACING } from '../../constants/theme';
 import { loadCongregationSettings } from '../../data/repositories/congregationRepo';
 import { listTechnicalAssignmentsOnDate } from '../../data/repositories/midweekScheduleRepo';
 import { listPublishersByScope } from '../../data/repositories/publisherRepo';
-import {
-  listWeekendLastAssignedDates,
-  loadWeekendMeeting,
-  saveWeekendMeeting,
-} from '../../data/repositories/weekendScheduleRepo';
+import { listWeekendLastAssignedDates, loadWeekendMeeting, saveWeekendMeeting } from '../../data/repositories/weekendScheduleRepo';
 import { addDays, nextWeekdayDate } from '../../domain/common/dates';
 import type { DatedAssignmentRef } from '../../domain/conflicts/sameDayConflicts';
+import { SPECIAL_EVENT_OPTIONS } from '../../domain/midweek/types';
 import type { Publisher } from '../../domain/publishers/types';
 import type { StageRoleKey } from '../../domain/roles/roleEligibility';
-import {
-  createEmptyWeekendMeeting,
-  type WeekendMeeting,
-} from '../../domain/weekend/types';
+import { createEmptyWeekendMeeting, type WeekendMeeting } from '../../domain/weekend/types';
 import { fetchWolWeekendProgram } from '../../services/wolImportService';
 import { useAppRefresh } from '../../state/AppRefreshContext';
 import { useAppTheme } from '../../state/ThemeContext';
 
-type PickerField =
-  | 'chairman'
-  | 'openingPrayer'
-  | 'speaker'
-  | 'wtConductor'
-  | 'wtReader'
-  | 'closingPrayer';
+type WeekendTab = 'overview' | 'talk' | 'watchtower';
+type PickerField = 'chairman' | 'openingPrayer' | 'speaker' | 'wtConductor' | 'wtReader' | 'closingPrayer';
+
+const WEEKEND_TABS = [
+  { key: 'overview', label: 'Overview' },
+  { key: 'talk', label: 'Public Talk' },
+  { key: 'watchtower', label: 'Watchtower' },
+] as const;
 
 const FIELD_ROLE: Record<PickerField, StageRoleKey> = {
   chairman: 'weekend-chairman',
@@ -54,6 +50,7 @@ export default function WeekendScreen() {
   const router = useRouter();
 
   const [meetingDate, setMeetingDate] = useState<string>(() => nextWeekdayDate(7));
+  const [activeTab, setActiveTab] = useState<WeekendTab>('overview');
   const [meeting, setMeeting] = useState<WeekendMeeting | null>(null);
   const [speakerMode, setSpeakerMode] = useState<'local' | 'visiting'>('local');
   const [publishers, setPublishers] = useState<Publisher[]>([]);
@@ -63,11 +60,7 @@ export default function WeekendScreen() {
   const [saving, setSaving] = useState(false);
   const [fetchingWol, setFetchingWol] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
-
-  const publisherById = useMemo(
-    () => new Map(publishers.map((p) => [p.id, p])),
-    [publishers],
-  );
+  const publisherById = useMemo(() => new Map(publishers.map((p) => [p.id, p])), [publishers]);
 
   const loadData = useCallback(async (date: string) => {
     const [pubs, existing, lastMap, refs] = await Promise.all([
@@ -84,16 +77,8 @@ export default function WeekendScreen() {
     setSpeakerMode(resolved.visitingSpeakerName ? 'visiting' : 'local');
   }, []);
 
-  useEffect(() => {
-    (async () => {
-      const settings = await loadCongregationSettings();
-      setMeetingDate(nextWeekdayDate(settings.weekendDay));
-    })();
-  }, []);
-
-  useEffect(() => {
-    loadData(meetingDate);
-  }, [loadData, meetingDate, revision]);
+  useEffect(() => { loadCongregationSettings().then((s) => setMeetingDate(nextWeekdayDate(s.weekendDay))); }, []);
+  useEffect(() => { loadData(meetingDate); }, [loadData, meetingDate, revision]);
 
   const handleSave = async (): Promise<boolean> => {
     if (!meeting) return false;
@@ -119,135 +104,154 @@ export default function WeekendScreen() {
     setStatus(null);
     try {
       const parsed = await fetchWolWeekendProgram(meetingDate);
-      setMeeting({
-        ...meeting,
-        wtStudyTitle: parsed.wtStudyTitle,
-        middleSong: parsed.middleSong,
-        closingSong: parsed.closingSong,
-      });
-      setStatus('Imported Watchtower Study & songs from WOL. Tap Save to keep it.');
+      setMeeting({ ...meeting, wtStudyTitle: parsed.wtStudyTitle, middleSong: parsed.middleSong, closingSong: parsed.closingSong });
+      setStatus('Imported from WOL. Tap Save to keep.');
     } catch (err) {
-      Alert.alert(
-        'WOL Import Failed',
-        err instanceof Error ? err.message : 'Could not fetch WOL Weekend program.',
-      );
+      Alert.alert('WOL Import Failed', err instanceof Error ? err.message : 'Could not fetch WOL Weekend program.');
     } finally {
       setFetchingWol(false);
     }
   };
 
-  if (!meeting) {
-    return (
-      <AppScreen>
-        <Text style={{ color: palette.textMuted }}>Loading...</Text>
-      </AppScreen>
-    );
-  }
+  const handleCycleEvent = () => {
+    if (!meeting) return;
+    const idx = SPECIAL_EVENT_OPTIONS.findIndex((o) => o.key === meeting.specialEvent);
+    setMeeting({ ...meeting, specialEvent: SPECIAL_EVENT_OPTIONS[(idx + 1) % SPECIAL_EVENT_OPTIONS.length]!.key });
+  };
 
-  const nameOf = (id: string | null) =>
-    id ? publisherById.get(id)?.displayName ?? 'Unknown' : 'Not assigned';
+  if (!meeting) return <AppScreen><Text style={{ color: palette.textMuted }}>Loading...</Text></AppScreen>;
 
-  const pickRow = (field: PickerField, label: string, pubId: string | null) => (
-    <Pressable
-      key={field}
-      onPress={() => setActiveField(field)}
-      style={[styles.pickRow, { borderColor: palette.divider }]}
-    >
-      <Text style={[styles.pickLabel, { color: palette.textMuted }]}>{label}</Text>
-      <Text style={[styles.pickValue, { color: palette.text }]}>{nameOf(pubId)}</Text>
-    </Pressable>
-  );
+  const assignedRoles = [
+    meeting.chairmanPublisherId, meeting.openingPrayerPublisherId,
+    meeting.speakerPublisherId || meeting.visitingSpeakerName?.trim(),
+    meeting.wtConductorPublisherId, meeting.wtReaderPublisherId, meeting.closingPrayerPublisherId,
+  ].filter(Boolean).length;
+
+  const nameOf = (id: string | null) => (id ? publisherById.get(id)?.displayName ?? 'Unknown' : 'Tap to assign');
+  const overviewRows: readonly (readonly [PickerField, string, string | null])[] = [
+    ['chairman', 'Chairman', meeting.chairmanPublisherId],
+    ['openingPrayer', 'Opening Prayer', meeting.openingPrayerPublisherId],
+  ];
+  const selectedId = activeField ? {
+    chairman: meeting.chairmanPublisherId, openingPrayer: meeting.openingPrayerPublisherId,
+    speaker: meeting.speakerPublisherId, wtConductor: meeting.wtConductorPublisherId,
+    wtReader: meeting.wtReaderPublisherId, closingPrayer: meeting.closingPrayerPublisherId,
+  }[activeField] : null;
+
+  const handleSelectPublisher = (pubId: string | null) => {
+    if (activeField === 'chairman') setMeeting({ ...meeting, chairmanPublisherId: pubId });
+    if (activeField === 'openingPrayer') setMeeting({ ...meeting, openingPrayerPublisherId: pubId });
+    if (activeField === 'speaker') setMeeting({ ...meeting, speakerPublisherId: pubId, visitingSpeakerName: null, visitingCongregation: null });
+    if (activeField === 'wtConductor') setMeeting({ ...meeting, wtConductorPublisherId: pubId });
+    if (activeField === 'wtReader') setMeeting({ ...meeting, wtReaderPublisherId: pubId });
+    if (activeField === 'closingPrayer') setMeeting({ ...meeting, closingPrayerPublisherId: pubId });
+    setActiveField(null);
+  };
 
   return (
     <AppScreen>
-      <Text style={[styles.title, { color: palette.text }]}>Weekend Scheduler</Text>
+      <View style={styles.headerBlock}>
+        <Text style={[styles.title, { color: palette.text }]}>Weekend</Text>
+        <Text style={[styles.subtitle, { color: palette.textMuted }]}>Public Talk & Watchtower • One section at a time</Text>
+      </View>
 
-      <WeekNavigationCard
+      <WeekendHeroCard
         meetingDate={meetingDate}
+        wtStudyTitle={meeting.wtStudyTitle}
         specialEvent={meeting.specialEvent}
+        assignedCount={assignedRoles}
+        totalCount={6}
+        fetchingWol={fetchingWol}
         onPrevWeek={() => setMeetingDate(addDays(meetingDate, -7))}
         onNextWeek={() => setMeetingDate(addDays(meetingDate, 7))}
-        onChangeSpecialEvent={(specialEvent) => setMeeting({ ...meeting, specialEvent })}
-      />
-
-      <AppButton
-        label="Extract Weekend Program from WOL"
-        variant="secondary"
-        icon={<Download size={16} color={palette.text} strokeWidth={2} />}
-        onPress={handleFetchWol}
-        loading={fetchingWol}
+        onFetchWol={handleFetchWol}
+        onCycleSpecialEvent={handleCycleEvent}
       />
 
       {meeting.specialEvent === 'assembly' ? (
         <AppCard>
-          <Text style={[styles.heading, { color: palette.text }]}>
-            Assembly / Convention Weekend — No Local Program
-          </Text>
+          <Text style={[styles.heading, { color: palette.text }]}>Assembly / Convention Weekend — No Local Program</Text>
         </AppCard>
       ) : (
         <>
-          <AppCard>
-            <Text style={[styles.heading, { color: palette.accent }]}>
-              Opening & Chairman
-            </Text>
-            {pickRow('chairman', 'Chairman', meeting.chairmanPublisherId)}
-            <AppInput
-              label="Opening Song"
-              value={meeting.openingSong}
-              onChangeText={(openingSong) => setMeeting({ ...meeting, openingSong })}
-              keyboardType="number-pad"
+          <SegmentedControl options={WEEKEND_TABS} value={activeTab} onChange={setActiveTab} />
+
+          {activeTab === 'overview' ? (
+            <AppCard>
+              <Text style={[styles.sectionTitle, { color: palette.text }]}>Opening & Chairman</Text>
+              <View style={styles.list}>
+                {overviewRows.map(([field, label, pubId], idx) => (
+                  <Pressable
+                    key={field}
+                    onPress={() => setActiveField(field)}
+                    style={({ pressed }) => [
+                      styles.pickRow,
+                      idx < overviewRows.length - 1 && { borderBottomWidth: 1, borderBottomColor: palette.divider },
+                      pressed && { backgroundColor: palette.pressed },
+                    ]}
+                  >
+                    <View style={styles.pickText}>
+                      <Text style={[styles.pickLabel, { color: palette.textMuted }]}>{label}</Text>
+                      <Text style={[styles.pickValue, { color: pubId ? palette.text : palette.textMuted, fontWeight: pubId ? '600' : '400' }]}>
+                        {nameOf(pubId)}
+                      </Text>
+                    </View>
+                    <ChevronRight size={18} color={palette.textMuted} strokeWidth={1.8} />
+                  </Pressable>
+                ))}
+              </View>
+              <AppInput
+                label="Opening Song"
+                value={meeting.openingSong}
+                onChangeText={(openingSong) => setMeeting({ ...meeting, openingSong })}
+                keyboardType="number-pad"
+              />
+            </AppCard>
+          ) : activeTab === 'talk' ? (
+            <WeekendPublicTalkCard
+              meeting={meeting}
+              speakerMode={speakerMode}
+              localSpeakerName={nameOf(meeting.speakerPublisherId)}
+              onChangeSpeakerMode={(next) => {
+                setSpeakerMode(next);
+                setMeeting(next === 'local'
+                  ? { ...meeting, visitingSpeakerName: null, visitingCongregation: null }
+                  : { ...meeting, speakerPublisherId: null });
+              }}
+              onChangeMeeting={setMeeting}
+              onPickLocalSpeaker={() => setActiveField('speaker')}
             />
-            {pickRow('openingPrayer', 'Opening Prayer', meeting.openingPrayerPublisherId)}
-          </AppCard>
-
-          <WeekendPublicTalkCard
-            meeting={meeting}
-            speakerMode={speakerMode}
-            localSpeakerName={nameOf(meeting.speakerPublisherId)}
-            onChangeSpeakerMode={(next) => {
-              setSpeakerMode(next);
-              if (next === 'local') {
-                setMeeting({
-                  ...meeting,
-                  visitingSpeakerName: null,
-                  visitingCongregation: null,
-                });
-              } else {
-                setMeeting({ ...meeting, speakerPublisherId: null });
-              }
-            }}
-            onChangeMeeting={setMeeting}
-            onPickLocalSpeaker={() => setActiveField('speaker')}
-          />
-
-          <WeekendWatchtowerCard
-            meeting={meeting}
-            conductorName={nameOf(meeting.wtConductorPublisherId)}
-            readerName={nameOf(meeting.wtReaderPublisherId)}
-            closingPrayerName={nameOf(meeting.closingPrayerPublisherId)}
-            onChangeMeeting={setMeeting}
-            onPickConductor={() => setActiveField('wtConductor')}
-            onPickReader={() => setActiveField('wtReader')}
-            onPickClosingPrayer={() => setActiveField('closingPrayer')}
-          />
+          ) : (
+            <WeekendWatchtowerCard
+              meeting={meeting}
+              conductorName={nameOf(meeting.wtConductorPublisherId)}
+              readerName={nameOf(meeting.wtReaderPublisherId)}
+              closingPrayerName={nameOf(meeting.closingPrayerPublisherId)}
+              onChangeMeeting={setMeeting}
+              onPickConductor={() => setActiveField('wtConductor')}
+              onPickReader={() => setActiveField('wtReader')}
+              onPickClosingPrayer={() => setActiveField('closingPrayer')}
+            />
+          )}
         </>
       )}
 
+      {status ? (
+        <View style={[styles.toast, { backgroundColor: palette.elevated }]}>
+          <Text style={[styles.toastText, { color: palette.text }]}>{status}</Text>
+        </View>
+      ) : null}
+
       <View style={styles.actions}>
-        <AppButton label="Save Weekend Schedule" onPress={handleSave} loading={saving} />
+        <AppButton label="Save Weekend" icon={<Check size={17} color={palette.onAccent} strokeWidth={2.2} />} onPress={handleSave} loading={saving} style={styles.saveBtn} />
         <AppButton
-          label="Preview & Share (PNG / PDF)"
+          label="Share"
           variant="secondary"
-          onPress={async () => {
-            const ok = await handleSave();
-            if (ok) {
-              router.push({ pathname: '/preview/weekend', params: { meetingDate } });
-            }
-          }}
+          icon={<Share2 size={16} color={palette.text} strokeWidth={2} />}
+          onPress={async () => { if (await handleSave()) router.push({ pathname: '/preview/weekend', params: { meetingDate } }); }}
+          style={styles.shareBtn}
         />
       </View>
-
-      {status ? <Text style={[styles.status, { color: palette.success }]}>{status}</Text> : null}
 
       <StagePublisherPickerModal
         visible={activeField !== null}
@@ -255,26 +259,11 @@ export default function WeekendScreen() {
         meetingDate={meetingDate}
         currentSource="weekend"
         roleKey={activeField ? FIELD_ROLE[activeField] : 'weekend-prayer'}
-        selectedPublisherId={
-          activeField === 'chairman' ? meeting.chairmanPublisherId
-            : activeField === 'openingPrayer' ? meeting.openingPrayerPublisherId
-              : activeField === 'speaker' ? meeting.speakerPublisherId
-                : activeField === 'wtConductor' ? meeting.wtConductorPublisherId
-                  : activeField === 'wtReader' ? meeting.wtReaderPublisherId
-                    : meeting.closingPrayerPublisherId
-        }
+        selectedPublisherId={selectedId}
         publishers={publishers}
         lastAssignedById={lastAssigned}
         otherDayRefs={techRefs}
-        onSelect={(pubId) => {
-          if (activeField === 'chairman') setMeeting({ ...meeting, chairmanPublisherId: pubId });
-          if (activeField === 'openingPrayer') setMeeting({ ...meeting, openingPrayerPublisherId: pubId });
-          if (activeField === 'speaker') setMeeting({ ...meeting, speakerPublisherId: pubId, visitingSpeakerName: null, visitingCongregation: null });
-          if (activeField === 'wtConductor') setMeeting({ ...meeting, wtConductorPublisherId: pubId });
-          if (activeField === 'wtReader') setMeeting({ ...meeting, wtReaderPublisherId: pubId });
-          if (activeField === 'closingPrayer') setMeeting({ ...meeting, closingPrayerPublisherId: pubId });
-          setActiveField(null);
-        }}
+        onSelect={handleSelectPublisher}
         onClose={() => setActiveField(null)}
       />
     </AppScreen>
@@ -282,17 +271,19 @@ export default function WeekendScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.5, paddingTop: 4 },
-  heading: { fontSize: 15, fontWeight: '700' },
-  pickRow: {
-    minHeight: 50,
-    borderBottomWidth: 1,
-    paddingVertical: SPACING.xs,
-    justifyContent: 'center',
-    gap: 2,
-  },
-  pickLabel: { fontSize: 12 },
-  pickValue: { fontSize: 15, fontWeight: '600' },
-  actions: { gap: SPACING.sm },
-  status: { fontSize: 13, fontWeight: '600', textAlign: 'center' },
+  headerBlock: { gap: 3, paddingTop: 4 },
+  title: { fontSize: 28, fontWeight: '800', letterSpacing: -0.6 },
+  subtitle: { fontSize: 13 },
+  heading: { fontSize: 16, fontWeight: '600' },
+  sectionTitle: { fontSize: 16, fontWeight: '700', letterSpacing: -0.2 },
+  list: { marginHorizontal: -SPACING.sm },
+  pickRow: { minHeight: 56, paddingHorizontal: SPACING.sm, paddingVertical: SPACING.sm, borderRadius: RADII.sm, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACING.sm },
+  pickText: { flex: 1, gap: 2 },
+  pickLabel: { fontSize: 12, fontWeight: '500' },
+  pickValue: { fontSize: 15 },
+  toast: { borderRadius: RADII.control, paddingHorizontal: SPACING.md, paddingVertical: SPACING.sm + 2, alignItems: 'center' },
+  toastText: { fontSize: 13, fontWeight: '600' },
+  actions: { flexDirection: 'row', gap: SPACING.sm },
+  saveBtn: { flex: 1.3 },
+  shareBtn: { flex: 1 },
 });
