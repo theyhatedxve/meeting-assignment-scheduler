@@ -6,6 +6,7 @@ import { AnimatedSection } from '../../components/common/AnimatedSection';
 import { AppButton } from '../../components/common/AppButton';
 import { AppCard } from '../../components/common/AppCard';
 import { AppScreen } from '../../components/common/AppScreen';
+import { LocalClockPill } from '../../components/common/LocalClockPill';
 import { SegmentedControl } from '../../components/common/SegmentedControl';
 import {
   MidweekHeaderCard,
@@ -177,7 +178,10 @@ export default function MidweekScreen() {
   return (
     <AppScreen>
       <View style={styles.headerBlock}>
-        <Text style={[styles.title, { color: palette.text }]}>Midweek</Text>
+        <View style={styles.titleRow}>
+          <Text style={[styles.title, { color: palette.text }]}>Midweek</Text>
+          <LocalClockPill />
+        </View>
         <Text style={[styles.subtitle, { color: palette.textMuted }]}>
           KHMS schedule editor • {getLanguageLabel(programLanguage)}
         </Text>
@@ -278,6 +282,7 @@ export default function MidweekScreen() {
 
 const styles = StyleSheet.create({
   headerBlock: { gap: 3, paddingTop: 4 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACING.sm, flexWrap: 'wrap' },
   title: { fontSize: 28, fontWeight: '800', letterSpacing: -0.6 },
   subtitle: { fontSize: 13 },
   heading: { fontSize: 16, fontWeight: '600' },

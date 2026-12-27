@@ -5,6 +5,7 @@ import { Check, Share2 } from 'lucide-react-native';
 import { AppButton } from '../../components/common/AppButton';
 import { AppScreen } from '../../components/common/AppScreen';
 import { ConflictBanner } from '../../components/common/ConflictBanner';
+import { LocalClockPill } from '../../components/common/LocalClockPill';
 import { TechnicalDateCard } from '../../components/technical/TechnicalDateCard';
 import { TechnicalPickerModal } from '../../components/technical/TechnicalPickerModal';
 import { TechnicalSlotListCard } from '../../components/technical/TechnicalSlotListCard';
@@ -48,7 +49,10 @@ export default function TechnicalScreen() {
   return (
     <AppScreen>
       <View style={styles.headerBlock}>
-        <Text style={[styles.title, { color: palette.text }]}>Technical</Text>
+        <View style={styles.titleRow}>
+          <Text style={[styles.title, { color: palette.text }]}>Technical</Text>
+          <LocalClockPill />
+        </View>
         <Text style={[styles.subtitle, { color: palette.textMuted }]}>
           Tap any duty tile to assign • 7-day cooldown enforced
         </Text>
@@ -125,6 +129,7 @@ export default function TechnicalScreen() {
 
 const styles = StyleSheet.create({
   headerBlock: { gap: 3, paddingTop: 4 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SPACING.sm, flexWrap: 'wrap' },
   title: { fontSize: 28, fontWeight: '800', letterSpacing: -0.6 },
   subtitle: { fontSize: 13 },
   toast: {
