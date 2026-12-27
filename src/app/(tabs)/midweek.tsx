@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Check, FileText } from 'lucide-react-native';
+import { AnimatedSection } from '../../components/common/AnimatedSection';
 import { AppButton } from '../../components/common/AppButton';
 import { AppCard } from '../../components/common/AppCard';
 import { AppScreen } from '../../components/common/AppScreen';
@@ -214,24 +215,26 @@ export default function MidweekScreen() {
             onChange={setActiveTab}
           />
 
-          {activeTab === 'overview' ? (
-            <MidweekHeaderCard
-              meeting={meeting}
-              enableAux={enableAux}
-              publisherById={publisherById}
-              onChangeMeeting={setMeeting}
-              onPickField={setHeaderPickField}
-            />
-          ) : (
-            <MidweekSectionCard
-              section={activeTab}
-              sectionLabel={getMidweekSectionLabel(activeTab, programLanguage)}
-              parts={visibleParts(activeTab)}
-              publisherById={publisherById}
-              onPressPart={(p) => setEditingPartId(p.id)}
-              onAddPart={handleAddPart}
-            />
-          )}
+          <AnimatedSection key={activeTab} distance={8} duration={190}>
+            {activeTab === 'overview' ? (
+              <MidweekHeaderCard
+                meeting={meeting}
+                enableAux={enableAux}
+                publisherById={publisherById}
+                onChangeMeeting={setMeeting}
+                onPickField={setHeaderPickField}
+              />
+            ) : (
+              <MidweekSectionCard
+                section={activeTab}
+                sectionLabel={getMidweekSectionLabel(activeTab, programLanguage)}
+                parts={visibleParts(activeTab)}
+                publisherById={publisherById}
+                onPressPart={(p) => setEditingPartId(p.id)}
+                onAddPart={handleAddPart}
+              />
+            )}
+          </AnimatedSection>
         </>
       )}
 

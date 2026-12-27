@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Check, ChevronRight, Share2 } from 'lucide-react-native';
+import { AnimatedSection } from '../../components/common/AnimatedSection';
 import { AppButton } from '../../components/common/AppButton';
 import { AppCard } from '../../components/common/AppCard';
 import { AppInput } from '../../components/common/AppInput';
@@ -181,6 +182,7 @@ export default function WeekendScreen() {
         <>
           <SegmentedControl options={WEEKEND_TABS} value={activeTab} onChange={setActiveTab} />
 
+          <AnimatedSection key={activeTab} distance={8} duration={190}>
           {activeTab === 'overview' ? (
             <AppCard>
               <Text style={[styles.sectionTitle, { color: palette.text }]}>Opening & Chairman</Text>
@@ -238,6 +240,7 @@ export default function WeekendScreen() {
               onPickClosingPrayer={() => setActiveField('closingPrayer')}
             />
           )}
+          </AnimatedSection>
         </>
       )}
 

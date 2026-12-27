@@ -1,5 +1,8 @@
-import React from 'react';
+import React, { useCallback, useRef } from 'react';
 import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -7,6 +10,7 @@ import {
   View,
   type ViewStyle,
 } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SPACING } from '../../constants/theme';
 import { useAppTheme } from '../../state/ThemeContext';
@@ -23,9 +27,60 @@ export function AppScreen({
   contentStyle,
 }: AppScreenProps) {
   const { palette } = useAppTheme();
+  const opacity = useRef(new Animated.Value(0)).current;
+  const translateY = useRef(new Animated.Value(10)).current;
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      AccessibilityInfo.isReduceMotionEnabled()
+        .then((reduced) => {
+          if (!active) return;
+          if (reduced) {
+            opacity.setValue(1);
+            translateY.setValue(0);
+            return;
+          }
+          opacity.setValue(0);
+          translateY.setValue(10);
+          Animated.parallel([
+            Animated.timing(opacity, {
+              toValue: 1,
+              duration: 220,
+              easing: Easing.out(Easing.cubic),
+              useNativeDriver: true,
+            }),
+            Animated.timing(translateY, {
+              toValue: 0,
+              duration: 240,
+              easing: Easing.out(Easing.cubic),
+              useNativeDriver: true,
+            }),
+          ]).start();
+        })
+        .catch(() => {
+          if (active) {
+            opacity.setValue(1);
+            translateY.setValue(0);
+          }
+        });
+
+      return () => {
+        active = false;
+      };
+    }, [opacity, translateY]),
+  );
 
   const inner = (
-    <View style={[styles.centered, contentStyle]}>{children}</View>
+    <Animated.View
+      style={[
+        styles.centered,
+        { opacity, transform: [{ translateY }] },
+        contentStyle,
+      ]}
+    >
+      {children}
+    </Animated.View>
   );
 
   return (

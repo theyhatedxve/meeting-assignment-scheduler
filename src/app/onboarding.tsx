@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { AnimatedSection } from '../components/common/AnimatedSection';
 import { AppButton } from '../components/common/AppButton';
 import { AppScreen } from '../components/common/AppScreen';
 import { OnboardingGuideStep } from '../components/onboarding/OnboardingGuideStep';
@@ -25,7 +26,13 @@ export default function OnboardingScreen() {
   const { bumpRevision } = useAppRefresh();
 
   const [step, setStep] = useState<OnboardingStep>(0);
+  const [direction, setDirection] = useState<'left' | 'right'>('right');
   const [congregationName, setCongregationName] = useState('');
+
+  const goToStep = (next: OnboardingStep) => {
+    setDirection(next > step ? 'right' : 'left');
+    setStep(next);
+  };
   const [programLanguage, setProgramLanguage] = useState<WolLanguage>('en');
   const [midweekDay, setMidweekDay] = useState(3);
   const [weekendDay, setWeekendDay] = useState(7);
@@ -100,7 +107,13 @@ export default function OnboardingScreen() {
         </Text>
       </View>
 
-      <View style={styles.body}>
+      <AnimatedSection
+        key={step}
+        direction={direction}
+        distance={22}
+        duration={240}
+        style={styles.body}
+      >
         {step === 0 ? <OnboardingIntroStep /> : null}
         {step === 1 ? <OnboardingGuideStep /> : null}
         {step === 2 ? (
@@ -117,7 +130,7 @@ export default function OnboardingScreen() {
             onChangeEnableAuxClass={setEnableAuxClass}
           />
         ) : null}
-      </View>
+      </AnimatedSection>
 
       <View style={styles.footer}>
         {error ? (
@@ -127,7 +140,7 @@ export default function OnboardingScreen() {
         ) : null}
 
         {step === 0 ? (
-          <AppButton label="Continue" onPress={() => setStep(1)} />
+          <AppButton label="Continue" onPress={() => goToStep(1)} />
         ) : null}
 
         {step === 1 ? (
@@ -135,12 +148,12 @@ export default function OnboardingScreen() {
             <AppButton
               label="Back"
               variant="secondary"
-              onPress={() => setStep(0)}
+              onPress={() => goToStep(0)}
               style={styles.pairItem}
             />
             <AppButton
               label="Continue"
-              onPress={() => setStep(2)}
+              onPress={() => goToStep(2)}
               style={styles.pairItem}
             />
           </View>
@@ -152,7 +165,7 @@ export default function OnboardingScreen() {
               label="Back"
               variant="secondary"
               disabled={saving}
-              onPress={() => setStep(1)}
+              onPress={() => goToStep(1)}
               style={styles.pairItem}
             />
             <AppButton

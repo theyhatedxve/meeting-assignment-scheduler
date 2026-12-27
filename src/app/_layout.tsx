@@ -28,10 +28,18 @@ function RootNavigator() {
         headerStyle: { backgroundColor: palette.card },
         headerTintColor: palette.text,
         contentStyle: { backgroundColor: palette.bg },
+        animation: 'slide_from_right',
+        animationDuration: 240,
       }}
     >
-      <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen
+        name="onboarding"
+        options={{ headerShown: false, animation: 'fade' }}
+      />
+      <Stack.Screen
+        name="(tabs)"
+        options={{ headerShown: false, animation: 'fade' }}
+      />
       <Stack.Screen
         name="preview/technical"
         options={{ title: 'Technical Schedule Preview' }}
@@ -46,7 +54,10 @@ function RootNavigator() {
       />
       <Stack.Screen
         name="import/publishers"
-        options={{ title: 'Import Publishers' }}
+        options={{
+          title: 'Import Publishers',
+          animation: 'fade_from_bottom',
+        }}
       />
       <Stack.Screen
         name="settings/congregation-profile"
