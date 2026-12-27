@@ -1,5 +1,5 @@
 import * as DocumentPicker from 'expo-document-picker';
-import { File, FileMode, Paths } from 'expo-file-system';
+import { File, Paths } from 'expo-file-system';
 import {
   loadMidweekMeetingByWeek,
   saveMidweekMeeting,
@@ -21,9 +21,7 @@ import {
   meetingDateForWeek,
 } from '../domain/midweek/types';
 import { createEmptyWeekendMeeting } from '../domain/weekend/types';
-
-const MAX_PDF_BYTES = 20 * 1024 * 1024;
-const PDF_MAGIC = [37, 80, 68, 70, 45]; // %PDF-
+import { readValidatedPdfText } from './localFileReader';
 
 export interface PdfWorkbookImportResult {
   readonly cancelled: boolean;
@@ -45,28 +43,7 @@ async function pickValidatedPdf(): Promise<{
 
   if (picked.canceled || !picked.assets?.[0]) return null;
   const asset = picked.assets[0];
-  const file = new File(asset.uri);
-
-  if (!file.exists || !Number.isSafeInteger(file.size) || file.size < 5 || file.size > MAX_PDF_BYTES) {
-    throw new Error('Selected PDF file is invalid or exceeds the 20 MB limit.');
-  }
-
-  const handle = file.open(FileMode.ReadOnly);
-  let validHeader = false;
-  try {
-    const header = await handle.readBytes(5);
-    validHeader =
-      header.length === PDF_MAGIC.length &&
-      PDF_MAGIC.every((byte, idx) => header[idx] === byte);
-  } finally {
-    handle.close();
-  }
-
-  if (!validHeader) {
-    throw new Error('This file is not a valid PDF workbook.');
-  }
-
-  const text = await file.text();
+  const text = await readValidatedPdfText(asset.uri);
   return { uri: asset.uri, name: asset.name, text };
 }
 

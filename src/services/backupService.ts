@@ -7,6 +7,7 @@ import {
 import { parseAndValidateBackupJson } from '../domain/backup/schema';
 import { todayCalendarDate } from '../domain/common/dates';
 import { shareLocalFile } from './exportService';
+import { readPickedFileText } from './localFileReader';
 
 export async function exportLocalJsonBackup(): Promise<string> {
   const snapshot = await exportDatabaseSnapshot();
@@ -43,7 +44,7 @@ export async function pickAndRestoreJsonBackup(): Promise<RestoreSummary> {
     };
   }
 
-  const content = await new File(picked.assets[0].uri).text();
+  const content = await readPickedFileText(picked.assets[0].uri);
   const archive = parseAndValidateBackupJson(content);
   await restoreDatabaseSnapshot(archive);
 

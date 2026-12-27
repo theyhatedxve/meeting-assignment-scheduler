@@ -1,5 +1,4 @@
 import * as DocumentPicker from 'expo-document-picker';
-import { File } from 'expo-file-system';
 import {
   batchInsertPublishers,
   listPublishersByScope,
@@ -10,6 +9,7 @@ import {
 } from '../domain/imports/csvParser';
 import { extractNamesFromRawText } from '../domain/imports/textNameExtractor';
 import type { PublisherDraft, PublisherScope } from '../domain/publishers/types';
+import { readPickedFileText, readValidatedPdfText } from './localFileReader';
 
 export type ImportSourceKind = 'csv' | 'image' | 'pdf';
 
@@ -78,7 +78,7 @@ export async function pickAndParsePublishers(
   const existing = await getExistingActiveNormalized(scope);
 
   if (source === 'csv') {
-    const content = await new File(asset.uri).text();
+    const content = await readPickedFileText(asset.uri);
     const candidates = parsePublishersCsv(content, existing);
     return {
       cancelled: false,
@@ -92,7 +92,7 @@ export async function pickAndParsePublishers(
   }
 
   if (source === 'pdf') {
-    const raw = await new File(asset.uri).text();
+    const raw = await readValidatedPdfText(asset.uri);
     const extracted = extractReadableTextFromPdfBytes(raw);
     const candidates = extractNamesFromRawText(extracted, existing);
     return {
