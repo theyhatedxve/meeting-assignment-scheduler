@@ -13,6 +13,7 @@ import {
 import { MidweekHeroCard } from '../../components/midweek/MidweekHeroCard';
 import { MidweekModals } from '../../components/midweek/MidweekModals';
 import { MidweekSectionCard } from '../../components/midweek/MidweekSectionCard';
+import { getLanguageLabel, getMidweekSectionLabel } from '../../constants/meetingStrings';
 import { RADII, SPACING } from '../../constants/theme';
 import { loadCongregationSettings } from '../../data/repositories/congregationRepo';
 import {
@@ -24,6 +25,7 @@ import {
 import { listPublishersByScope } from '../../data/repositories/publisherRepo';
 import { addDays, todayCalendarDate } from '../../domain/common/dates';
 import type { DatedAssignmentRef } from '../../domain/conflicts/sameDayConflicts';
+import type { WolLanguage } from '../../domain/imports/wolParser';
 import {
   createEmptyMidweekMeeting,
   createNewMidweekPart,
@@ -55,6 +57,7 @@ export default function MidweekScreen() {
   const [weekStart, setWeekStart] = useState<string>(() => mondayOfWeek(todayCalendarDate()));
   const [activeTab, setActiveTab] = useState<KhmsTab>('overview');
   const [enableAux, setEnableAux] = useState(false);
+  const [programLanguage, setProgramLanguage] = useState<WolLanguage>('en');
   const [hall, setHall] = useState<MidweekHall>('main');
   const [meeting, setMeeting] = useState<MidweekMeeting | null>(null);
   const [publishers, setPublishers] = useState<Publisher[]>([]);
@@ -80,10 +83,11 @@ export default function MidweekScreen() {
       listMidweekLastAssignedDates(),
     ]);
     setEnableAux(settings.enableAuxClass);
+    setProgramLanguage(settings.programLanguage);
     if (!settings.enableAuxClass) setHall('main');
     const resolved =
       existing ??
-      createEmptyMidweekMeeting(monday, settings.midweekDay, settings.enableAuxClass);
+      createEmptyMidweekMeeting(monday, settings.midweekDay, settings.enableAuxClass, settings.programLanguage);
     const refs = await listTechnicalAssignmentsOnDate(resolved.meetingDate);
     setPublishers(pubs);
     setLastAssigned(lastMap);
@@ -118,7 +122,7 @@ export default function MidweekScreen() {
     setFetchingWol(true);
     setStatus(null);
     try {
-      const parsed = await fetchWolMidweekProgram(meeting.meetingDate, enableAux);
+      const parsed = await fetchWolMidweekProgram(meeting.meetingDate, enableAux, programLanguage);
       setMeeting({
         ...meeting,
         weeklyBibleReading: parsed.weeklyBibleReading,
@@ -176,7 +180,7 @@ export default function MidweekScreen() {
       <View style={styles.headerBlock}>
         <Text style={[styles.title, { color: palette.text }]}>Midweek</Text>
         <Text style={[styles.subtitle, { color: palette.textMuted }]}>
-          KHMS schedule editor • One section at a time
+          KHMS schedule editor • {getLanguageLabel(programLanguage)}
         </Text>
       </View>
 
@@ -221,6 +225,7 @@ export default function MidweekScreen() {
           ) : (
             <MidweekSectionCard
               section={activeTab}
+              sectionLabel={getMidweekSectionLabel(activeTab, programLanguage)}
               parts={visibleParts(activeTab)}
               publisherById={publisherById}
               onPressPart={(p) => setEditingPartId(p.id)}
@@ -284,12 +289,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 28, fontWeight: '800', letterSpacing: -0.6 },
   subtitle: { fontSize: 13 },
   heading: { fontSize: 16, fontWeight: '600' },
-  toast: {
-    borderRadius: RADII.control,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm + 2,
-    alignItems: 'center',
-  },
+  toast: { borderRadius: RADII.control, paddingHorizontal: SPACING.md, paddingVertical: SPACING.sm + 2, alignItems: 'center' },
   toastText: { fontSize: 13, fontWeight: '600' },
   actions: { flexDirection: 'row', gap: SPACING.sm },
   saveBtn: { flex: 1.3 },

@@ -11,6 +11,7 @@ import {
   loadCongregationSettings,
   saveCongregationSettings,
 } from '../data/repositories/congregationRepo';
+import type { WolLanguage } from '../domain/imports/wolParser';
 import { useAppRefresh } from '../state/AppRefreshContext';
 import { useAppTheme } from '../state/ThemeContext';
 
@@ -25,6 +26,7 @@ export default function OnboardingScreen() {
 
   const [step, setStep] = useState<OnboardingStep>(0);
   const [congregationName, setCongregationName] = useState('');
+  const [programLanguage, setProgramLanguage] = useState<WolLanguage>('en');
   const [midweekDay, setMidweekDay] = useState(3);
   const [weekendDay, setWeekendDay] = useState(7);
   const [enableAuxClass, setEnableAuxClass] = useState(false);
@@ -38,6 +40,7 @@ export default function OnboardingScreen() {
         const settings = await loadCongregationSettings();
         if (!active) return;
         setCongregationName(settings.congregationName);
+        setProgramLanguage(settings.programLanguage);
         setMidweekDay(settings.midweekDay);
         setWeekendDay(settings.weekendDay);
         setEnableAuxClass(settings.enableAuxClass);
@@ -57,6 +60,7 @@ export default function OnboardingScreen() {
     try {
       await saveCongregationSettings({
         congregationName,
+        programLanguage,
         midweekDay,
         weekendDay,
         enableAuxClass,
@@ -103,6 +107,8 @@ export default function OnboardingScreen() {
           <OnboardingSetupStep
             congregationName={congregationName}
             onChangeCongregationName={setCongregationName}
+            programLanguage={programLanguage}
+            onChangeProgramLanguage={setProgramLanguage}
             midweekDay={midweekDay}
             onChangeMidweekDay={setMidweekDay}
             weekendDay={weekendDay}

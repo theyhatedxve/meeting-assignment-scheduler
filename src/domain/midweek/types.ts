@@ -1,4 +1,6 @@
+import { MIDWEEK_DEFAULT_PART_TITLES } from '../../constants/meetingStrings';
 import { addDays, createId, dayNumber } from '../common/dates';
+import type { WolLanguage } from '../imports/wolParser';
 
 export type MidweekSection = 'treasures' | 'ministry' | 'living';
 export type MidweekHall = 'main' | 'aux';
@@ -70,145 +72,50 @@ export function meetingDateForWeek(weekStartMonday: string, midweekIsoDay: numbe
   return addDays(weekStartMonday, offset);
 }
 
-export function createDefaultMidweekParts(hall: MidweekHall = 'main'): MidweekPart[] {
+function makePart(
+  section: MidweekSection,
+  hall: MidweekHall,
+  sortOrder: number,
+  title: string,
+  durationMinutes: number,
+  isStudentPart: boolean,
+): MidweekPart {
+  return {
+    id: createId('mp'),
+    section,
+    hall,
+    sortOrder,
+    title,
+    durationMinutes,
+    studyPoint: null,
+    primaryPublisherId: null,
+    assistantPublisherId: null,
+    isStudentPart,
+  };
+}
+
+export function createDefaultMidweekParts(
+  hall: MidweekHall = 'main',
+  language: WolLanguage = 'en',
+): MidweekPart[] {
+  const t = MIDWEEK_DEFAULT_PART_TITLES[language];
   if (hall === 'aux') {
     return [
-      {
-        id: createId('mp'),
-        section: 'treasures',
-        hall: 'aux',
-        sortOrder: 1,
-        title: 'Bible Reading',
-        durationMinutes: 4,
-        studyPoint: null,
-        primaryPublisherId: null,
-        assistantPublisherId: null,
-        isStudentPart: true,
-      },
-      {
-        id: createId('mp'),
-        section: 'ministry',
-        hall: 'aux',
-        sortOrder: 2,
-        title: 'Starting a Conversation',
-        durationMinutes: 3,
-        studyPoint: null,
-        primaryPublisherId: null,
-        assistantPublisherId: null,
-        isStudentPart: true,
-      },
-      {
-        id: createId('mp'),
-        section: 'ministry',
-        hall: 'aux',
-        sortOrder: 3,
-        title: 'Following Up',
-        durationMinutes: 4,
-        studyPoint: null,
-        primaryPublisherId: null,
-        assistantPublisherId: null,
-        isStudentPart: true,
-      },
+      makePart('treasures', 'aux', 1, t.bibleReading, 4, true),
+      makePart('ministry', 'aux', 2, t.startingConversation, 3, true),
+      makePart('ministry', 'aux', 3, t.followingUp, 4, true),
     ];
   }
 
   return [
-    {
-      id: createId('mp'),
-      section: 'treasures',
-      hall: 'main',
-      sortOrder: 1,
-      title: "Treasures from God's Word Talk",
-      durationMinutes: 10,
-      studyPoint: null,
-      primaryPublisherId: null,
-      assistantPublisherId: null,
-      isStudentPart: false,
-    },
-    {
-      id: createId('mp'),
-      section: 'treasures',
-      hall: 'main',
-      sortOrder: 2,
-      title: 'Spiritual Gems',
-      durationMinutes: 10,
-      studyPoint: null,
-      primaryPublisherId: null,
-      assistantPublisherId: null,
-      isStudentPart: false,
-    },
-    {
-      id: createId('mp'),
-      section: 'treasures',
-      hall: 'main',
-      sortOrder: 3,
-      title: 'Bible Reading',
-      durationMinutes: 4,
-      studyPoint: null,
-      primaryPublisherId: null,
-      assistantPublisherId: null,
-      isStudentPart: true,
-    },
-    {
-      id: createId('mp'),
-      section: 'ministry',
-      hall: 'main',
-      sortOrder: 4,
-      title: 'Starting a Conversation',
-      durationMinutes: 3,
-      studyPoint: null,
-      primaryPublisherId: null,
-      assistantPublisherId: null,
-      isStudentPart: true,
-    },
-    {
-      id: createId('mp'),
-      section: 'ministry',
-      hall: 'main',
-      sortOrder: 5,
-      title: 'Following Up',
-      durationMinutes: 4,
-      studyPoint: null,
-      primaryPublisherId: null,
-      assistantPublisherId: null,
-      isStudentPart: true,
-    },
-    {
-      id: createId('mp'),
-      section: 'ministry',
-      hall: 'main',
-      sortOrder: 6,
-      title: 'Explaining Your Beliefs',
-      durationMinutes: 5,
-      studyPoint: null,
-      primaryPublisherId: null,
-      assistantPublisherId: null,
-      isStudentPart: true,
-    },
-    {
-      id: createId('mp'),
-      section: 'living',
-      hall: 'main',
-      sortOrder: 7,
-      title: 'Local Needs / Living as Christians Part',
-      durationMinutes: 15,
-      studyPoint: null,
-      primaryPublisherId: null,
-      assistantPublisherId: null,
-      isStudentPart: false,
-    },
-    {
-      id: createId('mp'),
-      section: 'living',
-      hall: 'main',
-      sortOrder: 8,
-      title: 'Congregation Bible Study',
-      durationMinutes: 30,
-      studyPoint: null,
-      primaryPublisherId: null,
-      assistantPublisherId: null,
-      isStudentPart: false,
-    },
+    makePart('treasures', 'main', 1, t.treasuresTalk, 10, false),
+    makePart('treasures', 'main', 2, t.spiritualGems, 10, false),
+    makePart('treasures', 'main', 3, t.bibleReading, 4, true),
+    makePart('ministry', 'main', 4, t.startingConversation, 3, true),
+    makePart('ministry', 'main', 5, t.followingUp, 4, true),
+    makePart('ministry', 'main', 6, t.explainingBeliefs, 5, true),
+    makePart('living', 'main', 7, t.localNeeds, 15, false),
+    makePart('living', 'main', 8, t.congregationBibleStudy, 30, false),
   ];
 }
 
@@ -235,10 +142,14 @@ export function createEmptyMidweekMeeting(
   weekStartDate: string,
   midweekIsoDay: number,
   includeAuxClass: boolean,
+  language: WolLanguage = 'en',
 ): MidweekMeeting {
   const parts = includeAuxClass
-    ? [...createDefaultMidweekParts('main'), ...createDefaultMidweekParts('aux')]
-    : createDefaultMidweekParts('main');
+    ? [
+        ...createDefaultMidweekParts('main', language),
+        ...createDefaultMidweekParts('aux', language),
+      ]
+    : createDefaultMidweekParts('main', language);
 
   return {
     id: createId('mw'),

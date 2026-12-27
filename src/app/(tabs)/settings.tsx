@@ -6,6 +6,7 @@ import { AppCard } from '../../components/common/AppCard';
 import { AppScreen } from '../../components/common/AppScreen';
 import { SegmentedControl } from '../../components/common/SegmentedControl';
 import { BackupSettingsCard } from '../../components/settings/BackupSettingsCard';
+import { LANGUAGE_OPTIONS } from '../../constants/meetingStrings';
 import {
   CARD_SHADOW,
   RADII,
@@ -16,6 +17,7 @@ import {
   loadCongregationSettings,
   saveCongregationSettings,
 } from '../../data/repositories/congregationRepo';
+import type { WolLanguage } from '../../domain/imports/wolParser';
 import { useAppRefresh } from '../../state/AppRefreshContext';
 import { useAppTheme } from '../../state/ThemeContext';
 
@@ -41,14 +43,15 @@ export default function SettingsScreen() {
   const { revision, bumpRevision } = useAppRefresh();
 
   const [congName, setCongName] = useState('');
+  const [programLanguage, setProgramLanguage] = useState<WolLanguage>('en');
   const [midweekDay, setMidweekDay] = useState(3);
   const [weekendDay, setWeekendDay] = useState(7);
   const [enableAux, setEnableAux] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
 
   const reloadSettings = useCallback(async () => {
     const s = await loadCongregationSettings();
     setCongName(s.congregationName);
+    setProgramLanguage(s.programLanguage);
     setMidweekDay(s.midweekDay);
     setWeekendDay(s.weekendDay);
     setEnableAux(s.enableAuxClass);
@@ -66,9 +69,12 @@ export default function SettingsScreen() {
 
   const midweekLabel = DAY_LABELS[midweekDay] ?? 'Wed';
   const weekendLabel = DAY_LABELS[weekendDay] ?? 'Sun';
-  const auxLabel = enableAux ? 'Aux Class On' : 'Aux Class Off';
+  const languageLabel =
+    LANGUAGE_OPTIONS.find((opt) => opt.key === programLanguage)?.label ??
+    'English';
+  const auxLabel = enableAux ? 'Aux On' : 'Aux Off';
   const profileTitle = congName.trim() || 'Set up congregation';
-  const profileSummary = `${midweekLabel} & ${weekendLabel} • ${auxLabel}`;
+  const profileSummary = `${midweekLabel} & ${weekendLabel} • ${languageLabel} • ${auxLabel}`;
   const badgeBg = palette.isDark
     ? 'rgba(10, 10, 10, 0.14)'
     : 'rgba(255, 255, 255, 0.14)';
@@ -141,20 +147,13 @@ export default function SettingsScreen() {
         onDataReplaced={async () => {
           bumpRevision();
           await reloadSettings();
-          setNotice(null);
         }}
         onDataReset={async () => {
+          setMode('system');
           bumpRevision();
-          await reloadSettings();
-          setNotice('All local data cleared.');
+          router.replace('/onboarding');
         }}
       />
-
-      {notice ? (
-        <Text style={[styles.notice, { color: palette.textMuted }]}>
-          {notice}
-        </Text>
-      ) : null}
 
       <View style={styles.footer}>
         <Text style={[styles.footerText, { color: palette.textMuted }]}>
@@ -227,11 +226,6 @@ const styles = StyleSheet.create({
   helper: {
     fontSize: 13,
     lineHeight: 18,
-  },
-  notice: {
-    fontSize: 13,
-    fontWeight: '600',
-    textAlign: 'center',
   },
   footer: {
     alignItems: 'center',

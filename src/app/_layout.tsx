@@ -1,13 +1,23 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useColorScheme } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AnimatedSplash } from '../components/brand/AnimatedSplash';
+import {
+  DARK_PALETTE,
+  LIGHT_PALETTE,
+  type ThemeMode,
+} from '../constants/theme';
 import { getDatabase } from '../data/database';
 import { loadCongregationSettings } from '../data/repositories/congregationRepo';
 import { AppRefreshProvider } from '../state/AppRefreshContext';
 import { ThemeProvider, useAppTheme } from '../state/ThemeContext';
+
+interface BootState {
+  readonly isNewUser: boolean;
+  readonly initialTheme: ThemeMode;
+}
 
 function RootNavigator() {
   const { palette } = useAppTheme();
@@ -46,35 +56,20 @@ function RootNavigator() {
   );
 }
 
-function RootShell() {
-  const { palette, setMode } = useAppTheme();
-  const [dbReady, setDbReady] = useState(false);
+function RootShell({ isNewUser }: { readonly isNewUser: boolean }) {
+  const { palette } = useAppTheme();
   const [splashDone, setSplashDone] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      await getDatabase();
-      const settings = await loadCongregationSettings();
-      if (active) {
-        setMode(settings.themeMode);
-        setDbReady(true);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [setMode]);
-
-  const showSplash = !dbReady || !splashDone;
 
   return (
     <View style={[styles.root, { backgroundColor: palette.bg }]}>
       <StatusBar style={palette.isDark ? 'light' : 'dark'} />
-      {dbReady ? <RootNavigator /> : null}
-      {showSplash ? (
+      <RootNavigator />
+      {!splashDone ? (
         <View style={styles.splashOverlay}>
-          <AnimatedSplash onFinish={() => setSplashDone(true)} />
+          <AnimatedSplash
+            isNewUser={isNewUser}
+            onFinish={() => setSplashDone(true)}
+          />
         </View>
       ) : null}
     </View>
@@ -82,11 +77,43 @@ function RootShell() {
 }
 
 export default function RootLayout() {
+  const systemScheme = useColorScheme();
+  const [bootState, setBootState] = useState<BootState | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        await getDatabase();
+        const settings = await loadCongregationSettings();
+        if (active) {
+          setBootState({
+            isNewUser: !settings.onboardingCompleted,
+            initialTheme: settings.themeMode,
+          });
+        }
+      } catch {
+        if (active) {
+          setBootState({ isNewUser: false, initialTheme: 'system' });
+        }
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (!bootState) {
+    const fallbackBg =
+      systemScheme === 'dark' ? DARK_PALETTE.bg : LIGHT_PALETTE.bg;
+    return <View style={[styles.root, { backgroundColor: fallbackBg }]} />;
+  }
+
   return (
     <SafeAreaProvider>
-      <ThemeProvider initialMode="system">
+      <ThemeProvider initialMode={bootState.initialTheme}>
         <AppRefreshProvider>
-          <RootShell />
+          <RootShell isNewUser={bootState.isNewUser} />
         </AppRefreshProvider>
       </ThemeProvider>
     </SafeAreaProvider>

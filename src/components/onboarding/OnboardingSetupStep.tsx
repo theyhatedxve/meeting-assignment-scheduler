@@ -1,9 +1,12 @@
 import React from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { LANGUAGE_OPTIONS } from '../../constants/meetingStrings';
 import { RADII, SPACING } from '../../constants/theme';
+import type { WolLanguage } from '../../domain/imports/wolParser';
 import { useAppTheme } from '../../state/ThemeContext';
 import { AppCard } from '../common/AppCard';
 import { AppInput } from '../common/AppInput';
+import { SegmentedControl } from '../common/SegmentedControl';
 
 const MIDWEEK_DAYS = [
   { key: 1, label: 'Mon' },
@@ -21,6 +24,8 @@ const WEEKEND_DAYS = [
 export interface OnboardingSetupStepProps {
   readonly congregationName: string;
   readonly onChangeCongregationName: (value: string) => void;
+  readonly programLanguage: WolLanguage;
+  readonly onChangeProgramLanguage: (language: WolLanguage) => void;
   readonly midweekDay: number;
   readonly onChangeMidweekDay: (day: number) => void;
   readonly weekendDay: number;
@@ -32,6 +37,8 @@ export interface OnboardingSetupStepProps {
 export function OnboardingSetupStep({
   congregationName,
   onChangeCongregationName,
+  programLanguage,
+  onChangeProgramLanguage,
   midweekDay,
   onChangeMidweekDay,
   weekendDay,
@@ -61,6 +68,17 @@ export function OnboardingSetupStep({
           autoCapitalize="words"
           returnKeyType="done"
         />
+
+        <View style={styles.field}>
+          <Text style={[styles.label, { color: palette.text }]}>
+            Meeting Language
+          </Text>
+          <SegmentedControl
+            options={LANGUAGE_OPTIONS}
+            value={programLanguage}
+            onChange={onChangeProgramLanguage}
+          />
+        </View>
 
         <View style={styles.field}>
           <Text style={[styles.label, { color: palette.text }]}>

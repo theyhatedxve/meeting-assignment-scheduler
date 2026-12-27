@@ -14,6 +14,7 @@ import { AppCard } from '../common/AppCard';
 
 interface MidweekSectionCardProps {
   readonly section: MidweekSection;
+  readonly sectionLabel?: string;
   readonly parts: readonly MidweekPart[];
   readonly publisherById: ReadonlyMap<string, Publisher>;
   readonly onPressPart: (part: MidweekPart) => void;
@@ -22,6 +23,7 @@ interface MidweekSectionCardProps {
 
 export function MidweekSectionCard({
   section,
+  sectionLabel,
   parts,
   publisherById,
   onPressPart,
@@ -33,7 +35,7 @@ export function MidweekSectionCard({
     <AppCard>
       <View style={styles.sectionHead}>
         <Text style={[styles.heading, { color: palette.accent }]}>
-          {MIDWEEK_SECTION_LABELS[section]}
+          {sectionLabel ?? MIDWEEK_SECTION_LABELS[section]}
         </Text>
         <Text style={[styles.count, { color: palette.textMuted }]}>
           {parts.length}

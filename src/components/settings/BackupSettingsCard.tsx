@@ -1,6 +1,6 @@
 import React from 'react';
 import { Alert, StyleSheet, Text } from 'react-native';
-import { Download, Trash2, Upload } from 'lucide-react-native';
+import { Download, RotateCcw, Upload } from 'lucide-react-native';
 import { resetAllLocalData } from '../../data/repositories/backupRepo';
 import {
   exportLocalJsonBackup,
@@ -60,12 +60,12 @@ export function BackupSettingsCard({
 
   const handleReset = () => {
     Alert.alert(
-      'Reset Everything?',
-      'This permanently deletes all local publishers and schedules on this phone.',
+      'Reset App?',
+      'This clears all schedules, publishers, and settings and returns to initial setup.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Delete All Data',
+          text: 'Reset App',
           style: 'destructive',
           onPress: async () => {
             await resetAllLocalData();
@@ -98,9 +98,9 @@ export function BackupSettingsCard({
         onPress={handleRestore}
       />
       <AppButton
-        label="Reset All Local Data"
+        label="Reset App"
         variant="danger"
-        icon={<Trash2 size={16} color={palette.error} strokeWidth={2} />}
+        icon={<RotateCcw size={16} color={palette.error} strokeWidth={2} />}
         onPress={handleReset}
       />
     </AppCard>

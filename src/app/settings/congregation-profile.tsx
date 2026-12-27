@@ -5,11 +5,14 @@ import { AppButton } from '../../components/common/AppButton';
 import { AppCard } from '../../components/common/AppCard';
 import { AppInput } from '../../components/common/AppInput';
 import { AppScreen } from '../../components/common/AppScreen';
+import { SegmentedControl } from '../../components/common/SegmentedControl';
+import { LANGUAGE_OPTIONS } from '../../constants/meetingStrings';
 import { RADII, SPACING } from '../../constants/theme';
 import {
   loadCongregationSettings,
   saveCongregationSettings,
 } from '../../data/repositories/congregationRepo';
+import type { WolLanguage } from '../../domain/imports/wolParser';
 import { useAppRefresh } from '../../state/AppRefreshContext';
 import { useAppTheme } from '../../state/ThemeContext';
 
@@ -31,6 +34,7 @@ export default function CongregationProfileScreen() {
   const { bumpRevision } = useAppRefresh();
 
   const [congName, setCongName] = useState('');
+  const [programLanguage, setProgramLanguage] = useState<WolLanguage>('en');
   const [midweekDay, setMidweekDay] = useState(3);
   const [weekendDay, setWeekendDay] = useState(7);
   const [enableAux, setEnableAux] = useState(false);
@@ -44,6 +48,7 @@ export default function CongregationProfileScreen() {
       const settings = await loadCongregationSettings();
       if (!active) return;
       setCongName(settings.congregationName);
+      setProgramLanguage(settings.programLanguage);
       setMidweekDay(settings.midweekDay);
       setWeekendDay(settings.weekendDay);
       setEnableAux(settings.enableAuxClass);
@@ -61,6 +66,7 @@ export default function CongregationProfileScreen() {
     try {
       const saved = await saveCongregationSettings({
         congregationName: congName,
+        programLanguage,
         midweekDay,
         weekendDay,
         enableAuxClass: enableAux,
@@ -92,6 +98,17 @@ export default function CongregationProfileScreen() {
           autoCapitalize="words"
           returnKeyType="done"
         />
+
+        <View style={styles.field}>
+          <Text style={[styles.label, { color: palette.text }]}>
+            Meeting Language
+          </Text>
+          <SegmentedControl
+            options={LANGUAGE_OPTIONS}
+            value={programLanguage}
+            onChange={setProgramLanguage}
+          />
+        </View>
 
         <View style={styles.field}>
           <Text style={[styles.label, { color: palette.text }]}>

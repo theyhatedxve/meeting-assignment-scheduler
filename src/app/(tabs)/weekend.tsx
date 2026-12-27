@@ -11,6 +11,7 @@ import { StagePublisherPickerModal } from '../../components/common/StagePublishe
 import { WeekendHeroCard } from '../../components/weekend/WeekendHeroCard';
 import { WeekendPublicTalkCard } from '../../components/weekend/WeekendPublicTalkCard';
 import { WeekendWatchtowerCard } from '../../components/weekend/WeekendWatchtowerCard';
+import { getLanguageLabel } from '../../constants/meetingStrings';
 import { RADII, SPACING } from '../../constants/theme';
 import { loadCongregationSettings } from '../../data/repositories/congregationRepo';
 import { listTechnicalAssignmentsOnDate } from '../../data/repositories/midweekScheduleRepo';
@@ -18,6 +19,7 @@ import { listPublishersByScope } from '../../data/repositories/publisherRepo';
 import { listWeekendLastAssignedDates, loadWeekendMeeting, saveWeekendMeeting } from '../../data/repositories/weekendScheduleRepo';
 import { addDays, nextWeekdayDate } from '../../domain/common/dates';
 import type { DatedAssignmentRef } from '../../domain/conflicts/sameDayConflicts';
+import type { WolLanguage } from '../../domain/imports/wolParser';
 import { SPECIAL_EVENT_OPTIONS } from '../../domain/midweek/types';
 import type { Publisher } from '../../domain/publishers/types';
 import type { StageRoleKey } from '../../domain/roles/roleEligibility';
@@ -51,6 +53,7 @@ export default function WeekendScreen() {
 
   const [meetingDate, setMeetingDate] = useState<string>(() => nextWeekdayDate(7));
   const [activeTab, setActiveTab] = useState<WeekendTab>('overview');
+  const [programLanguage, setProgramLanguage] = useState<WolLanguage>('en');
   const [meeting, setMeeting] = useState<WeekendMeeting | null>(null);
   const [speakerMode, setSpeakerMode] = useState<'local' | 'visiting'>('local');
   const [publishers, setPublishers] = useState<Publisher[]>([]);
@@ -63,12 +66,14 @@ export default function WeekendScreen() {
   const publisherById = useMemo(() => new Map(publishers.map((p) => [p.id, p])), [publishers]);
 
   const loadData = useCallback(async (date: string) => {
-    const [pubs, existing, lastMap, refs] = await Promise.all([
+    const [settings, pubs, existing, lastMap, refs] = await Promise.all([
+      loadCongregationSettings(),
       listPublishersByScope('weekend', true),
       loadWeekendMeeting(date),
       listWeekendLastAssignedDates(),
       listTechnicalAssignmentsOnDate(date),
     ]);
+    setProgramLanguage(settings.programLanguage);
     const resolved = existing ?? createEmptyWeekendMeeting(date);
     setPublishers(pubs);
     setLastAssigned(lastMap);
@@ -103,7 +108,7 @@ export default function WeekendScreen() {
     setFetchingWol(true);
     setStatus(null);
     try {
-      const parsed = await fetchWolWeekendProgram(meetingDate);
+      const parsed = await fetchWolWeekendProgram(meetingDate, programLanguage);
       setMeeting({ ...meeting, wtStudyTitle: parsed.wtStudyTitle, middleSong: parsed.middleSong, closingSong: parsed.closingSong });
       setStatus('Imported from WOL. Tap Save to keep.');
     } catch (err) {
@@ -152,7 +157,7 @@ export default function WeekendScreen() {
     <AppScreen>
       <View style={styles.headerBlock}>
         <Text style={[styles.title, { color: palette.text }]}>Weekend</Text>
-        <Text style={[styles.subtitle, { color: palette.textMuted }]}>Public Talk & Watchtower • One section at a time</Text>
+        <Text style={[styles.subtitle, { color: palette.textMuted }]}>Public Talk & Watchtower • {getLanguageLabel(programLanguage)}</Text>
       </View>
 
       <WeekendHeroCard
