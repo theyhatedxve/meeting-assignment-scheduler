@@ -27,7 +27,6 @@ export interface WolWeekRef {
   readonly isoWeek: number;
   readonly url: string;
 }
-
 export interface ParsedWolMidweek {
   readonly weeklyBibleReading: string;
   readonly openingSong: string;
@@ -35,7 +34,6 @@ export interface ParsedWolMidweek {
   readonly closingSong: string;
   readonly parts: readonly MidweekPart[];
 }
-
 export interface ParsedWolWeekend {
   readonly wtStudyTitle: string;
   readonly middleSong: string;
@@ -95,6 +93,12 @@ export function wolText(html: string): string {
     .trim();
 }
 
+function sameWolWeek(weekValue: string, week: WolWeekRef): boolean {
+  const parts = weekValue.trim().split('/');
+  if (parts.length !== 2) return false;
+  return Number(parts[0]) === week.isoYear && Number(parts[1]) === week.isoWeek;
+}
+
 export function extractWolArticleUrl(
   indexHtml: string,
   meetingType: 'midweek' | 'weekend',
@@ -102,8 +106,8 @@ export function extractWolArticleUrl(
   language: WolLanguage = 'en',
 ): string {
   const weekValue = /<input\b[^>]*\bid="todayWeek"[^>]*\bvalue="([^"]+)"/i.exec(indexHtml)?.[1];
-  if (!weekValue || !week.url.endsWith(`/${weekValue}`)) {
-    throw new Error('WOL returned a different meeting week. Try another date.');
+  if (!weekValue || !sameWolWeek(weekValue, week)) {
+    throw new Error(`WOL has not published ${week.isoYear} week ${week.isoWeek} yet. Try a published week or import a PDF.`);
   }
   const pubClass = meetingType === 'midweek' ? 'pub-mwb' : 'pub-w';
   const prefix = ARTICLE_PREFIXES[language];
@@ -111,14 +115,10 @@ export function extractWolArticleUrl(
     const tag = m[0];
     const classes = /\bclass="([^"]*)"/i.exec(tag)?.[1]?.split(/\s+/) ?? [];
     const href = /\bhref="([^"]*)"/i.exec(tag)?.[1];
-    return classes.includes(pubClass) && href?.startsWith(prefix) && /^\d+$/.test(href.slice(prefix.length))
-      ? [href]
-      : [];
+    return classes.includes(pubClass) && href?.startsWith(prefix) && /^\d+$/.test(href.slice(prefix.length)) ? [href] : [];
   });
   const unique = [...new Set(matches)];
-  if (unique.length !== 1) {
-    throw new Error('The meeting program is not available on WOL for this week.');
-  }
+  if (unique.length !== 1) throw new Error(`The ${meetingType} program for ${week.monday} is not available on WOL yet.`);
   return `https://wol.jw.org${unique[0]}`;
 }
 
@@ -177,8 +177,8 @@ interface ArticleBlock {
 
 function readArticleBlocks(html: string): ArticleBlock[] {
   const clean = html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
-  return [...clean.matchAll(/<(h[1-3]|p)\b([^>]*)>([\s\S]*?)<\/\1>/gi)]
-    .filter((m) => /\bdata-pid="/.test(m[2] ?? ''))
+  return [...clean.matchAll(/<(h[1-3]|p|li)\b([^>]*)>([\s\S]*?)<\/\1>/gi)]
+    .filter((m) => /\bdata-pid="/.test(m[2] ?? '') || /(?:Song|Karantahon)\s+\d{1,3}\b/i.test(m[3] ?? ''))
     .map((m) => ({
       tag: (m[1] ?? '').toLowerCase(),
       attributes: m[2] ?? '',
@@ -212,8 +212,12 @@ export function parseWolMidweekArticle(
   const h2Reading = blocks.find((b) => b.tag === 'h2' && !detectMidweekSection(b.text))?.text ?? '';
   const songs: string[] = [];
   for (const b of blocks) {
-    const songMatch = /^(?:Song|Karantahon)\s+(\d{1,3})\b/i.exec(b.text);
-    if (songMatch?.[1]) songs.push(songMatch[1]);
+    for (const songMatch of b.text.matchAll(/\b(?:Song|Karantahon)\s+(\d{1,3})\b/gi)) {
+      const num = songMatch[1];
+      if (num && songs[songs.length - 1] !== num) {
+        songs.push(num);
+      }
+    }
   }
 
   let currentSection: MidweekSection | null = null;

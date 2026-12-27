@@ -195,12 +195,22 @@ test('parses Waray-Waray Living as Christians (PAGKINABUHI SUGAD NGA MGA KRISTIA
     <p data-pid="12">(15 min.)</p>
     <h3 data-pid="13">8. Pag-aram han Kongregasyon ha Biblia</h3>
     <p data-pid="14">(30 min.)</p>
-    <p data-pid="15">Karantahon 89</p>
+    <li>Kataposan nga Komento (3 min.) | Karantahon 89 ngan Pag-ampo</li>
   `;
   const parsed = parseWolMidweekArticle(warHtml, false);
   const living = parsed.parts.filter((p) => p.section === 'living');
   assert.equal(living.length, 2);
   assert.equal(living[0]?.title, 'Lokal nga mga Panginahanglan');
+  assert.equal(parsed.openingSong, '10');
+  assert.equal(parsed.middleSong, '45');
+  assert.equal(parsed.closingSong, '89');
+
+  const jan2027 = wolWeekForDate('2027-01-06', 'en');
+  const paddedIndex = `<input id="todayWeek" value="2027/01" /><a class="pub-mwb" href="/en/wol/d/r1/lp-e/202027001">MWB</a>`;
+  assert.equal(
+    extractWolArticleUrl(paddedIndex, 'midweek', jan2027, 'en'),
+    'https://wol.jw.org/en/wol/d/r1/lp-e/202027001',
+  );
 
   const issueHtml = `<a href="/war/wol/library/r110/lp-sa/issue1">mwb26 Nobyembre</a>`;
   assert.equal(
