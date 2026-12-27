@@ -1,23 +1,28 @@
-import { createId } from '../common/dates';
-import type {
-  MidweekHall,
-  MidweekPart,
-  MidweekSection,
-} from '../midweek/types';
+import { addDays, createId, isCalendarDate } from '../common/dates';
+import type { MidweekHall, MidweekPart, MidweekSection } from '../midweek/types';
 
 export type WolLanguage = 'en' | 'war';
 
-const LIBRARIES: Record<WolLanguage, string> = {
-  en: 'en/wol/meetings/r1/lp-e',
-  war: 'war/wol/meetings/r110/lp-sa',
+const LIBRARIES: Record<WolLanguage, string> = { en: 'en/wol/meetings/r1/lp-e', war: 'war/wol/meetings/r110/lp-sa' };
+const ARTICLE_PREFIXES: Record<WolLanguage, string> = { en: '/en/wol/d/r1/lp-e/', war: '/war/wol/d/r110/lp-sa/' };
+const ISSUE_PREFIXES: Record<WolLanguage, string> = { en: '/en/wol/library/r1/lp-e/', war: '/war/wol/library/r110/lp-sa/' };
+
+const MONTHS: Readonly<Record<string, number>> = {
+  JANUARY: 1, ENERO: 1, FEBRUARY: 2, PEBRERO: 2, MARCH: 3, MARSO: 3,
+  APRIL: 4, ABRIL: 4, MAY: 5, MAYO: 5, JUNE: 6, HUNYO: 6,
+  JULY: 7, HULYO: 7, AUGUST: 8, AGOSTO: 8,
+  SEPTEMBER: 9, SEPTYEMBRE: 9, SETYEMBRE: 9,
+  OCTOBER: 10, OKTUBRE: 10, NOVEMBER: 11, NOBYEMBRE: 11,
+  DECEMBER: 12, DISYEMBRE: 12,
 };
 
-const ARTICLE_PREFIXES: Record<WolLanguage, string> = {
-  en: '/en/wol/d/r1/lp-e/',
-  war: '/war/wol/d/r110/lp-sa/',
-};
+const DATE_RANGE_PATTERN = new RegExp(
+  `\\b(${Object.keys(MONTHS).join('|')})\\s+(\\d{1,2})\\s*[-–—]\\s*(?:[A-Z]+\\s+)?\\d{1,2}\\b`,
+  'i',
+);
 
 export interface WolWeekRef {
+  readonly monday: string;
   readonly isoYear: number;
   readonly isoWeek: number;
   readonly url: string;
@@ -37,22 +42,34 @@ export interface ParsedWolWeekend {
   readonly closingSong: string;
 }
 
-/** Computes ISO-8601 week-year and week number for a YYYY-MM-DD calendar date. */
 export function wolWeekForDate(
   calendarDate: string,
   language: WolLanguage = 'en',
 ): WolWeekRef {
-  const date = new Date(`${calendarDate}T00:00:00.000Z`);
-  const day = date.getUTCDay() || 7;
-  date.setUTCDate(date.getUTCDate() + 4 - day);
-  const isoYear = date.getUTCFullYear();
+  const src = new Date(`${calendarDate}T00:00:00.000Z`);
+  const isoDay = src.getUTCDay() || 7;
+  const monday = addDays(calendarDate, -(isoDay - 1));
+
+  const thursday = new Date(`${calendarDate}T00:00:00.000Z`);
+  thursday.setUTCDate(thursday.getUTCDate() + 4 - isoDay);
+  const isoYear = thursday.getUTCFullYear();
   const yearStart = new Date(Date.UTC(isoYear, 0, 1));
-  const isoWeek = Math.ceil(((date.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7);
+  const isoWeek = Math.ceil(((thursday.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7);
   return {
+    monday,
     isoYear,
     isoWeek,
     url: `https://wol.jw.org/${LIBRARIES[language]}/${isoYear}/${isoWeek}`,
   };
+}
+
+export function readWorkbookDate(source: string, year: string): string | null {
+  const match = DATE_RANGE_PATTERN.exec(source);
+  const month = MONTHS[match?.[1]?.toUpperCase() ?? ''];
+  const day = match?.[2];
+  if (!month || !day) return null;
+  const date = `${year}-${String(month).padStart(2, '0')}-${day.padStart(2, '0')}`;
+  return isCalendarDate(date) ? date : null;
 }
 
 export function wolText(html: string): string {
@@ -105,6 +122,53 @@ export function extractWolArticleUrl(
   return `https://wol.jw.org${unique[0]}`;
 }
 
+export function extractWolWorkbookIssueUrl(
+  articleHtml: string,
+  language: WolLanguage = 'en',
+): string | null {
+  const library = ISSUE_PREFIXES[language];
+  const links = [...articleHtml.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)]
+    .filter((m) => m[1]?.startsWith(library) && /^mwb\d{2}\b/i.test(wolText(m[2] ?? '')))
+    .map((m) => m[1] ?? '');
+  const unique = [...new Set(links)];
+  return unique.length === 1 ? `https://wol.jw.org${unique[0]}` : null;
+}
+
+export function readWolWorkbookIssueWeeks(
+  contentsHtml: string,
+  current: WolWeekRef,
+  language: WolLanguage = 'en',
+): readonly WolWeekRef[] {
+  const prefix = ARTICLE_PREFIXES[language];
+  const entries = [...contentsHtml.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)]
+    .filter((m) => m[1]?.startsWith(prefix) && /^\d{8,10}$/.test((m[1] ?? '').slice(prefix.length)))
+    .map((m) => wolText(m[2] ?? ''));
+
+  const baseYear = current.monday.slice(0, 4);
+  const currentMonth = Number(current.monday.slice(5, 7));
+  const dates = new Set<string>([current.monday]);
+
+  for (const title of entries) {
+    const explicitYear = /\b(20\d{2})\b/.exec(title)?.[1];
+    const parsed = readWorkbookDate(title.replace(/,?\s+20\d{2}/g, ''), explicitYear ?? baseYear);
+    if (!parsed) continue;
+    const month = Number(parsed.slice(5, 7));
+    const adjustedYear =
+      explicitYear ??
+      (currentMonth === 12 && month === 1
+        ? String(Number(baseYear) + 1)
+        : currentMonth === 1 && month === 12
+          ? String(Number(baseYear) - 1)
+          : baseYear);
+    const finalDate = `${adjustedYear}${parsed.slice(4)}`;
+    if (isCalendarDate(finalDate)) {
+      dates.add(wolWeekForDate(finalDate, language).monday);
+    }
+  }
+
+  return [...dates].sort().map((monday) => wolWeekForDate(monday, language));
+}
+
 interface ArticleBlock {
   readonly tag: string;
   readonly attributes: string;
@@ -123,15 +187,14 @@ function readArticleBlocks(html: string): ArticleBlock[] {
     .filter((b) => b.text.length > 0);
 }
 
-function detectSection(text: string): MidweekSection | null {
-  const upper = text.toUpperCase();
-  if (upper.includes('TREASURES FROM GOD') || upper.includes('MGA BAHANDI TIKANG HA PULONG')) {
+export function detectMidweekSection(text: string): MidweekSection | null {
+  if (/TREASURES\s+FROM\s+GOD['’]S\s+WORD|MGA\s+BAHANDI\s+TIKANG\s+HA\s*PULONG\s+HAN\s+DIOS/i.test(text)) {
     return 'treasures';
   }
-  if (upper.includes('APPLY YOURSELF TO THE FIELD MINISTRY') || upper.includes('MAGIN MAS EPEKTIBO HA MINISTERYO')) {
+  if (/APPLY\s+YOURSELF\s*TO\s+THE\s+FIELD\s+MINISTRY|MAGIN\s+MAS\s+EPEKTIBO\s+HA\s+MINISTERYO/i.test(text)) {
     return 'ministry';
   }
-  if (upper.includes('LIVING AS CHRISTIANS') || upper.includes('PAGKINABUHI KOMO KRISTIANO')) {
+  if (/LIVING\s*AS\s+CHRISTIANS|PAGKINABUHI\s+SUGAD\s+NGA\s+(?:MGA\s+)?KRISTIANO|PAGKINABUHI\s+KOMO\s+KRISTIANO/i.test(text)) {
     return 'living';
   }
   return null;
@@ -146,7 +209,7 @@ export function parseWolMidweekArticle(
     throw new Error('The WOL Midweek article has no readable program.');
   }
 
-  const h2Reading = blocks.find((b) => b.tag === 'h2' && !detectSection(b.text))?.text ?? '';
+  const h2Reading = blocks.find((b) => b.tag === 'h2' && !detectMidweekSection(b.text))?.text ?? '';
   const songs: string[] = [];
   for (const b of blocks) {
     const songMatch = /^(?:Song|Karantahon)\s+(\d{1,3})\b/i.exec(b.text);
@@ -159,7 +222,7 @@ export function parseWolMidweekArticle(
 
   for (let i = 0; i < blocks.length; i += 1) {
     const block = blocks[i]!;
-    const sec = detectSection(block.text);
+    const sec = detectMidweekSection(block.text);
     if (sec) {
       currentSection = sec;
       continue;

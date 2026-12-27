@@ -1,9 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  parseMidweekPdfWorkbook,
+  parseWeekendPdfWatchtower,
+} from '../src/domain/imports/pdfWorkbookParser';
+import {
   extractWolArticleUrl,
+  extractWolWorkbookIssueUrl,
   parseWolMidweekArticle,
   parseWolWeekendArticle,
+  readWolWorkbookIssueWeeks,
   wolWeekForDate,
 } from '../src/domain/imports/wolParser';
 import {
@@ -165,4 +171,72 @@ test('parses WOL week URL, Midweek article, and Weekend article', () => {
   assert.equal(wk.wtStudyTitle, 'Keep Drawing Close to Jehovah');
   assert.equal(wk.middleSong, '22');
   assert.equal(wk.closingSong, '114');
+});
+
+test('parses Waray-Waray Living as Christians (PAGKINABUHI SUGAD NGA MGA KRISTIANO) into living section', () => {
+  const warHtml = `
+    <h2 data-pid="1">ISAIAS 14-16</h2>
+    <p data-pid="2">Karantahon 10</p>
+    <h2 data-pid="3">MGA BAHANDI TIKANG HA PULONG HAN DIOS</h2>
+    <h3 data-pid="4">1. Sarig kan Jehova</h3>
+    <p data-pid="5">(10 min.)</p>
+    <h2 data-pid="6">MAGIN MAS EPEKTIBO HA MINISTERYO</h2>
+    <h3 data-pid="7">4. Pagtikang hin Pakiistorya</h3>
+    <p data-pid="8">(3 min.)</p>
+    <p data-pid="9">Karantahon 45</p>
+    <h2 data-pid="10">PAGKINABUHI SUGAD NGA MGA KRISTIANO</h2>
+    <h3 data-pid="11">7. Lokal nga mga Panginahanglan</h3>
+    <p data-pid="12">(15 min.)</p>
+    <h3 data-pid="13">8. Pag-aram han Kongregasyon ha Biblia</h3>
+    <p data-pid="14">(30 min.)</p>
+    <p data-pid="15">Karantahon 89</p>
+  `;
+  const parsed = parseWolMidweekArticle(warHtml, false);
+  const living = parsed.parts.filter((p) => p.section === 'living');
+  assert.equal(living.length, 2);
+  assert.equal(living[0]?.title, 'Lokal nga mga Panginahanglan');
+
+  const issueHtml = `<a href="/war/wol/library/r110/lp-sa/issue1">mwb26 Nobyembre</a>`;
+  assert.equal(
+    extractWolWorkbookIssueUrl(issueHtml, 'war'),
+    'https://wol.jw.org/war/wol/library/r110/lp-sa/issue1',
+  );
+  const contentsHtml = `
+    <a href="/war/wol/d/r110/lp-sa/202026401">Nobyembre 2-8</a>
+    <a href="/war/wol/d/r110/lp-sa/202026402">Nobyembre 9-15</a>
+  `;
+  const current = wolWeekForDate('2026-11-04', 'war');
+  const weeks = readWolWorkbookIssueWeeks(contentsHtml, current, 'war');
+  assert.equal(weeks.length, 2);
+});
+
+test('parses Midweek and Weekend PDF workbook pages in English and Waray-Waray', () => {
+  const warPage = [
+    'NOBYEMBRE 2-8',
+    'ISAIAS 14-16',
+    'Karantahon 12',
+    'MGA BAHANDI TIKANG HA PULONG HAN DIOS',
+    '1. Sarig kan Jehova (10 min.)',
+    'MAGIN MAS EPEKTIBO HA MINISTERYO',
+    '4. Pagtikang hin Pakiistorya (3 min.)',
+    'Karantahon 44',
+    'PAGKINABUHI SUGAD NGA MGA KRISTIANO',
+    '7. Pag-aram han Kongregasyon ha Biblia (30 min.)',
+    'Karantahon 90',
+  ].join('\n');
+
+  const mwWeeks = parseMidweekPdfWorkbook([warPage], 'mwb_SA_202611.pdf', '2026', false);
+  assert.equal(mwWeeks.length, 1);
+  assert.equal(mwWeeks[0]?.parts.filter((p) => p.section === 'living').length, 1);
+
+  const wtPage = [
+    'NOBYEMBRE 2-8, 2026',
+    'Padayon nga Magin Duok kan Jehova',
+    'KARANTAHON 22',
+    'KARANTAHON 114',
+  ].join('\n');
+  const wkStudies = parseWeekendPdfWatchtower([wtPage], '2026');
+  assert.equal(wkStudies.length, 1);
+  assert.equal(wkStudies[0]?.wtStudyTitle, 'Padayon nga Magin Duok kan Jehova');
+  assert.equal(wkStudies[0]?.middleSong, '22');
 });

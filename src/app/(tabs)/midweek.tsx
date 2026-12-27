@@ -37,7 +37,8 @@ import {
   type MidweekSection,
 } from '../../domain/midweek/types';
 import type { Publisher } from '../../domain/publishers/types';
-import { fetchWolMidweekProgram } from '../../services/wolImportService';
+import { importMidweekPdfWorkbook } from '../../services/pdfWorkbookService';
+import { importWholeWolMidweekWorkbook } from '../../services/wolImportService';
 import { useAppRefresh } from '../../state/AppRefreshContext';
 import { useAppTheme } from '../../state/ThemeContext';
 
@@ -69,6 +70,7 @@ export default function MidweekScreen() {
   const [headerPickField, setHeaderPickField] = useState<MidweekHeaderPickerField | null>(null);
   const [saving, setSaving] = useState(false);
   const [fetchingWol, setFetchingWol] = useState(false);
+  const [importingPdf, setImportingPdf] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
 
   const publisherById = useMemo(
@@ -123,23 +125,33 @@ export default function MidweekScreen() {
     setFetchingWol(true);
     setStatus(null);
     try {
-      const parsed = await fetchWolMidweekProgram(meeting.meetingDate, enableAux, programLanguage);
-      setMeeting({
-        ...meeting,
-        weeklyBibleReading: parsed.weeklyBibleReading,
-        openingSong: parsed.openingSong,
-        middleSong: parsed.middleSong,
-        closingSong: parsed.closingSong,
-        parts: parsed.parts,
-      });
-      setStatus('Imported from WOL. Tap Save to keep.');
+      const settings = await loadCongregationSettings();
+      const res = await importWholeWolMidweekWorkbook(meeting.meetingDate, settings.midweekDay, enableAux, programLanguage);
+      bumpRevision();
+      await loadWeek(weekStart);
+      setStatus(`Imported ${res.savedWeeks} week${res.savedWeeks === 1 ? '' : 's'} from WOL workbook.`);
     } catch (err) {
-      Alert.alert(
-        'WOL Import Failed',
-        err instanceof Error ? err.message : 'Could not fetch WOL Midweek program.',
-      );
+      Alert.alert('WOL Import Failed', err instanceof Error ? err.message : 'Could not fetch WOL workbook.');
     } finally {
       setFetchingWol(false);
+    }
+  };
+
+  const handleImportPdf = async () => {
+    setImportingPdf(true);
+    setStatus(null);
+    try {
+      const settings = await loadCongregationSettings();
+      const res = await importMidweekPdfWorkbook(settings.midweekDay, enableAux, programLanguage);
+      if (res.cancelled) return;
+      bumpRevision();
+      if (res.firstWeekStart) setWeekStart(res.firstWeekStart);
+      else await loadWeek(weekStart);
+      setStatus(`Imported ${res.savedWeeks} week${res.savedWeeks === 1 ? '' : 's'} from PDF workbook.`);
+    } catch (err) {
+      Alert.alert('PDF Import Failed', err instanceof Error ? err.message : 'Could not import PDF workbook.');
+    } finally {
+      setImportingPdf(false);
     }
   };
 
@@ -157,24 +169,10 @@ export default function MidweekScreen() {
     setEditingPartId(newPart.id);
   };
 
-  const editingPart = useMemo(
-    () => meeting?.parts.find((p) => p.id === editingPartId) ?? null,
-    [meeting, editingPartId],
-  );
-
-  if (!meeting) {
-    return (
-      <AppScreen>
-        <Text style={{ color: palette.textMuted }}>Loading...</Text>
-      </AppScreen>
-    );
-  }
-
+  const editingPart = useMemo(() => meeting?.parts.find((p) => p.id === editingPartId) ?? null, [meeting, editingPartId]);
+  if (!meeting) return <AppScreen><Text style={{ color: palette.textMuted }}>Loading...</Text></AppScreen>;
   const assignedParts = meeting.parts.filter((p) => p.primaryPublisherId !== null).length;
-  const visibleParts = (section: MidweekSection) =>
-    meeting.parts.filter(
-      (p) => p.section === section && (section === 'living' || p.hall === hall),
-    );
+  const visibleParts = (section: MidweekSection) => meeting.parts.filter((p) => p.section === section && (section === 'living' || p.hall === hall));
 
   return (
     <AppScreen>
@@ -192,11 +190,13 @@ export default function MidweekScreen() {
         assignedCount={assignedParts}
         totalCount={meeting.parts.length}
         fetchingWol={fetchingWol}
+        importingPdf={importingPdf}
         showHallToggle={enableAux}
         hall={hall}
         onPrevWeek={() => setWeekStart(addDays(weekStart, -7))}
         onNextWeek={() => setWeekStart(addDays(weekStart, 7))}
         onFetchWol={handleFetchWol}
+        onImportPdf={handleImportPdf}
         onCycleSpecialEvent={handleCycleEvent}
         onChangeHall={setHall}
       />
@@ -245,23 +245,12 @@ export default function MidweekScreen() {
       ) : null}
 
       <View style={styles.actions}>
-        <AppButton
-          label="Save Week"
-          icon={<Check size={17} color={palette.onAccent} strokeWidth={2.2} />}
-          onPress={handleSave}
-          loading={saving}
-          style={styles.saveBtn}
-        />
+        <AppButton label="Save Week" icon={<Check size={17} color={palette.onAccent} strokeWidth={2.2} />} onPress={handleSave} loading={saving} style={styles.saveBtn} />
         <AppButton
           label="S-140 / S-89"
           variant="secondary"
           icon={<FileText size={16} color={palette.text} strokeWidth={2} />}
-          onPress={async () => {
-            const ok = await handleSave();
-            if (ok) {
-              router.push({ pathname: '/preview/midweek', params: { weekStart } });
-            }
-          }}
+          onPress={async () => { if (await handleSave()) router.push({ pathname: '/preview/midweek', params: { weekStart } }); }}
           style={styles.exportBtn}
         />
       </View>

@@ -10,6 +10,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CloudDownload,
+  FileUp,
 } from 'lucide-react-native';
 import { CARD_SHADOW, RADII, SPACING } from '../../constants/theme';
 import { formatReadableDate } from '../../domain/common/dates';
@@ -32,11 +33,13 @@ interface MidweekHeroCardProps {
   readonly assignedCount: number;
   readonly totalCount: number;
   readonly fetchingWol: boolean;
+  readonly importingPdf: boolean;
   readonly showHallToggle: boolean;
   readonly hall: MidweekHall;
   readonly onPrevWeek: () => void;
   readonly onNextWeek: () => void;
   readonly onFetchWol: () => void;
+  readonly onImportPdf: () => void;
   readonly onCycleSpecialEvent: () => void;
   readonly onChangeHall: (next: MidweekHall) => void;
 }
@@ -48,11 +51,13 @@ export function MidweekHeroCard({
   assignedCount,
   totalCount,
   fetchingWol,
+  importingPdf,
   showHallToggle,
   hall,
   onPrevWeek,
   onNextWeek,
   onFetchWol,
+  onImportPdf,
   onCycleSpecialEvent,
   onChangeHall,
 }: MidweekHeroCardProps) {
@@ -116,25 +121,47 @@ export function MidweekHeroCard({
           </View>
         ) : null}
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Extract Midweek program from WOL"
-          disabled={fetchingWol}
-          onPress={onFetchWol}
-          style={({ pressed }) => [
-            styles.wolBtn,
-            { backgroundColor: heroSurface, opacity: pressed ? 0.8 : 1 },
-          ]}
-        >
-          {fetchingWol ? (
-            <ActivityIndicator size="small" color={heroFg} />
-          ) : (
-            <>
-              <CloudDownload size={15} color={heroFg} strokeWidth={2} />
-              <Text style={[styles.wolText, { color: heroFg }]}>WOL</Text>
-            </>
-          )}
-        </Pressable>
+        <View style={styles.importGroup}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Import Midweek PDF workbook"
+            disabled={importingPdf || fetchingWol}
+            onPress={onImportPdf}
+            style={({ pressed }) => [
+              styles.wolBtn,
+              { backgroundColor: heroSurface, opacity: pressed ? 0.8 : 1 },
+            ]}
+          >
+            {importingPdf ? (
+              <ActivityIndicator size="small" color={heroFg} />
+            ) : (
+              <>
+                <FileUp size={14} color={heroFg} strokeWidth={2} />
+                <Text style={[styles.wolText, { color: heroFg }]}>PDF</Text>
+              </>
+            )}
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Import whole Midweek workbook from WOL"
+            disabled={fetchingWol || importingPdf}
+            onPress={onFetchWol}
+            style={({ pressed }) => [
+              styles.wolBtn,
+              { backgroundColor: heroSurface, opacity: pressed ? 0.8 : 1 },
+            ]}
+          >
+            {fetchingWol ? (
+              <ActivityIndicator size="small" color={heroFg} />
+            ) : (
+              <>
+                <CloudDownload size={14} color={heroFg} strokeWidth={2} />
+                <Text style={[styles.wolText, { color: heroFg }]}>WOL</Text>
+              </>
+            )}
+          </Pressable>
+        </View>
       </View>
 
       <View style={styles.dateRow}>
@@ -226,13 +253,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   hallText: { fontSize: 11, fontWeight: '700' },
+  importGroup: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   wolBtn: {
     minHeight: 34,
-    paddingHorizontal: SPACING.md,
+    paddingHorizontal: SPACING.sm + 2,
     borderRadius: RADII.pill,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
   },
   wolText: { fontSize: 12, fontWeight: '700' },
   dateRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },

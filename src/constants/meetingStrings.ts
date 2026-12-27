@@ -18,7 +18,7 @@ export const MIDWEEK_SECTION_LABELS_BY_LANG: Record<
   war: {
     treasures: 'Mga Bahandi Tikang ha Pulong han Dios',
     ministry: 'Magin Mas Epektibo ha Ministeryo',
-    living: 'Pagkinabuhi Komo Kristiano',
+    living: 'Pagkinabuhi Sugad nga mga Kristiano',
   },
 };
 
