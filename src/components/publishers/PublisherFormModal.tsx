@@ -40,6 +40,7 @@ export function PublisherFormModal({
   const [gender, setGender] = useState<PublisherGender>('brother');
   const [standing, setStanding] = useState<PublisherStanding | null>(null);
   const [isActive, setIsActive] = useState(true);
+  const [groupNumber, setGroupNumber] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -49,6 +50,7 @@ export function PublisherFormModal({
     setGender(editing?.gender ?? 'brother');
     setStanding(editing?.standing ?? null);
     setIsActive(editing?.isActive ?? true);
+    setGroupNumber(editing?.groupNumber ?? null);
     setError(null);
   }, [visible, editing]);
 
@@ -63,6 +65,9 @@ export function PublisherFormModal({
           gender: scope === 'technical' ? 'brother' : gender,
           standing,
           isActive,
+          groupNumber,
+          notes: editing?.notes,
+          capabilities: editing?.capabilities,
         },
         editing?.id ?? null,
       );
@@ -151,6 +156,30 @@ export function PublisherFormModal({
                     </Pressable>
                   );
                 })}
+              </View>
+            </View>
+
+            <View style={styles.section}>
+              <Text style={[styles.label, { color: palette.text }]}>Group number (optional)</Text>
+              <View style={styles.chipRow} accessibilityRole="radiogroup">
+                {[null, 1, 2, 3, 4, 5].map((number) => (
+                  <Pressable
+                    key={number ?? 'none'}
+                    accessibilityRole="radio"
+                    accessibilityLabel={number === null ? 'No group' : `Group ${number}`}
+                    accessibilityState={{ checked: groupNumber === number }}
+                    onPress={() => setGroupNumber(number)}
+                    style={[
+                      styles.chip,
+                      {
+                        backgroundColor: groupNumber === number ? palette.accentSoft : palette.elevated,
+                        borderColor: groupNumber === number ? palette.accent : palette.border,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.chipText, { color: palette.text }]}>{number ?? 'None'}</Text>
+                  </Pressable>
+                ))}
               </View>
             </View>
 

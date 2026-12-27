@@ -1,5 +1,5 @@
 import { createId, normalizeName } from '../common/dates';
-import type { ImportCandidate } from './csvParser';
+import type { ImportCandidate } from './publisherImport';
 
 const NOISE_PATTERNS: readonly RegExp[] = [
   /^\d+$/,

@@ -1,3 +1,5 @@
+import { validateGroupNumber } from '../publishers/types';
+
 export const BACKUP_FORMAT_VERSION = 1;
 
 export interface BackupArchive {
@@ -62,6 +64,10 @@ export function parseAndValidateBackupJson(jsonText: string): BackupArchive {
     if (!isRecordArray(raw[key])) {
       throw new Error(`Backup "${key}" list is missing or malformed.`);
     }
+  }
+
+  for (const publisher of raw.publishers as Record<string, unknown>[]) {
+    validateGroupNumber(publisher.group_number);
   }
 
   return {

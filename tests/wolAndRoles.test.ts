@@ -34,6 +34,7 @@ function pub(overrides: Partial<Publisher>): Publisher {
     normalizedName: 'test publisher',
     gender: 'brother',
     standing: 'baptized',
+    groupNumber: null,
     capabilities: {},
     isActive: true,
     notes: null,

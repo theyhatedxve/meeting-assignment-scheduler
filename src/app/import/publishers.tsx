@@ -14,10 +14,11 @@ import { AppInput } from '../../components/common/AppInput';
 import { AppScreen } from '../../components/common/AppScreen';
 import { SegmentedControl } from '../../components/common/SegmentedControl';
 import { RADII, SPACING } from '../../constants/theme';
-import type { ImportCandidate } from '../../domain/imports/csvParser';
+import type { ImportCandidate } from '../../domain/imports/publisherImport';
 import {
   isPublisherScope,
   PUBLISHER_SCOPES,
+  publisherStandingLabel,
   type PublisherScope,
 } from '../../domain/publishers/types';
 import {
@@ -87,7 +88,7 @@ export default function ImportPublishersScreen() {
   const toggleCandidate = (id: string) => {
     setCandidates((prev) =>
       prev.map((item) =>
-        item.id === id ? { ...item, selected: !item.selected } : item,
+        item.id === id && !item.validationError ? { ...item, selected: !item.selected } : item,
       ),
     );
   };
@@ -128,8 +129,17 @@ export default function ImportPublishersScreen() {
         <SegmentedControl
           options={PUBLISHER_SCOPES}
           value={scope}
-          onChange={setScope}
+          onChange={(nextScope) => {
+            if (busy || nextScope === scope) return;
+            setScope(nextScope);
+            setCandidates([]);
+            setFileName(null);
+            setNotice(null);
+          }}
         />
+        <Text style={[styles.meta, { color: palette.textMuted }]}>
+          In this template, Technical imports checked publishers. Midweek and Weekend import the full master list.
+        </Text>
       </AppCard>
 
       <AppCard>
@@ -208,7 +218,9 @@ export default function ImportPublishersScreen() {
               >
                 <Pressable
                   accessibilityRole="checkbox"
-                  accessibilityState={{ checked: item.selected }}
+                  accessibilityLabel={`Import ${item.displayName}`}
+                  accessibilityState={{ checked: item.selected, disabled: busy || Boolean(item.validationError) }}
+                  disabled={busy || Boolean(item.validationError)}
                   onPress={() => toggleCandidate(item.id)}
                   style={styles.checkHit}
                 >
@@ -222,6 +234,8 @@ export default function ImportPublishersScreen() {
                 <View style={styles.rowBody}>
                   <TextInput
                     value={item.displayName}
+                    accessibilityLabel="Publisher name"
+                    editable={!busy}
                     onChangeText={(text) => renameCandidate(item.id, text)}
                     style={[
                       styles.inlineInput,
@@ -232,6 +246,18 @@ export default function ImportPublishersScreen() {
                       },
                     ]}
                   />
+                  <Text style={[styles.meta, { color: palette.textMuted }]}>
+                    {[
+                      item.gender === 'sister' ? 'Sister' : 'Brother',
+                      publisherStandingLabel(item.standing),
+                      item.groupNumber != null ? `Group ${item.groupNumber}` : null,
+                    ].filter(Boolean).join(' | ')}
+                  </Text>
+                  {item.notes ? (
+                    <Text numberOfLines={3} style={[styles.meta, { color: palette.textMuted }]}>
+                      Notes: {item.notes}
+                    </Text>
+                  ) : null}
                   {item.skipReason ? (
                     <Text style={[styles.skipText, { color: palette.textMuted }]}>
                       {item.skipReason}
@@ -245,7 +271,7 @@ export default function ImportPublishersScreen() {
           <AppButton
             label={`Import ${selectedCount} Publisher${selectedCount === 1 ? '' : 's'}`}
             onPress={handleCommit}
-            disabled={selectedCount === 0}
+            disabled={busy || selectedCount === 0}
             loading={busy}
           />
         </AppCard>

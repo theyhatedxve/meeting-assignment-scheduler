@@ -3,6 +3,7 @@ import {
   type BackupArchive,
 } from '../../domain/backup/schema';
 import { getDatabase } from '../database';
+import { validateGroupNumber } from '../../domain/publishers/types';
 
 export async function exportDatabaseSnapshot(): Promise<BackupArchive> {
   const db = await getDatabase();
@@ -73,11 +74,12 @@ export async function restoreDatabaseSnapshot(
     for (const p of archive.publishers) {
       await db.runAsync(
         `INSERT INTO publishers
-          (id, scope, display_name, normalized_name, gender, standing, capabilities_json, is_active, notes, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          (id, scope, display_name, normalized_name, gender, standing, group_number, capabilities_json, is_active, notes, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           String(p.id), String(p.scope), String(p.display_name), String(p.normalized_name),
           String(p.gender ?? 'brother'), p.standing ? String(p.standing) : null,
+          validateGroupNumber(p.group_number),
           String(p.capabilities_json ?? '{}'), Number(p.is_active ?? 1),
           p.notes ? String(p.notes) : null, Number(p.created_at ?? Date.now()),
           Number(p.updated_at ?? Date.now()),

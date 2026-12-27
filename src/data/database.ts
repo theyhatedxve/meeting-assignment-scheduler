@@ -2,6 +2,7 @@ import * as SQLite from 'expo-sqlite';
 import { MIGRATION_001_SQL } from './migrations/001_init';
 import { MIGRATION_002_SQL } from './migrations/002_onboarding';
 import { MIGRATION_003_SQL } from './migrations/003_program_language';
+import { MIGRATION_004_SQL } from './migrations/004_publisher_group';
 
 export const DB_NAME = 'meeting_assignments.db';
 
@@ -71,6 +72,19 @@ async function runMigrations(db: SQLite.SQLiteDatabase): Promise<void> {
       await db.runAsync(
         'INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)',
         [3, '003_program_language', Date.now()],
+      );
+    });
+  }
+
+  const appliedV4 = await db.getFirstAsync<{ version: number }>(
+    'SELECT version FROM schema_migrations WHERE version = 4',
+  );
+  if (!appliedV4) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(MIGRATION_004_SQL);
+      await db.runAsync(
+        'INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)',
+        [4, '004_publisher_group', Date.now()],
       );
     });
   }

@@ -29,7 +29,8 @@ function initialsOf(name: string): string {
 function buildSubtitle(pub: Publisher, scope: PublisherScope): string | null {
   const standing = publisherStandingLabel(pub.standing);
   const gender = scope !== 'technical' ? (pub.gender === 'sister' ? 'Sister' : 'Brother') : null;
-  const parts = [standing, gender].filter(Boolean);
+  const group = pub.groupNumber !== null ? `Group ${pub.groupNumber}` : null;
+  const parts = [standing, gender, group].filter(Boolean);
   return parts.length > 0 ? parts.join(' • ') : null;
 }
 

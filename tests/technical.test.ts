@@ -17,6 +17,7 @@ function makePublisher(overrides: Partial<Publisher> = {}): Publisher {
     normalizedName: 'juan dela cruz',
     gender: 'brother',
     standing: 'baptized',
+    groupNumber: null,
     capabilities: {},
     isActive: true,
     notes: null,

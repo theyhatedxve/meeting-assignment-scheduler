@@ -32,7 +32,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/technical.test.ts tests/publisherImport.test.ts tests/midweekWeekendBackup.test.ts tests/wolAndRoles.test.ts"
+    "test": "tsx --test tests/technical.test.ts tests/publisherImport.test.ts tests/publisherStorage.test.ts tests/midweekWeekendBackup.test.ts tests/wolAndRoles.test.ts"
   },
   "private": true
 }

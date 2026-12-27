@@ -3,13 +3,11 @@ import {
   batchInsertPublishers,
   listPublishersByScope,
 } from '../data/repositories/publisherRepo';
-import {
-  parsePublishersCsv,
-  type ImportCandidate,
-} from '../domain/imports/csvParser';
+import { parsePublishersCsv } from '../domain/imports/csvParser';
+import { selectedPublisherDrafts, type ImportCandidate } from '../domain/imports/publisherImport';
 import { parsePublishersExcel } from '../domain/imports/excelParser';
 import { extractNamesFromRawText } from '../domain/imports/textNameExtractor';
-import type { PublisherDraft, PublisherScope } from '../domain/publishers/types';
+import type { PublisherScope } from '../domain/publishers/types';
 import {
   readPickedFileBytes,
   readPickedFileText,
@@ -66,6 +64,7 @@ export async function pickAndParsePublishers(
     source === 'excel'
       ? [
           'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.template',
           'application/vnd.ms-excel',
           'text/csv',
           'text/comma-separated-values',
@@ -91,16 +90,18 @@ export async function pickAndParsePublishers(
     const lowerName = (asset.name ?? '').toLowerCase();
     const isPlainCsv = lowerName.endsWith('.csv') || lowerName.endsWith('.txt');
     const candidates = isPlainCsv
-      ? parsePublishersCsv(await readPickedFileText(asset.uri), existing)
-      : parsePublishersExcel(await readPickedFileBytes(asset.uri), existing);
+      ? parsePublishersCsv(await readPickedFileText(asset.uri), existing, scope)
+      : parsePublishersExcel(await readPickedFileBytes(asset.uri), existing, scope);
     return {
       cancelled: false,
       fileName: asset.name,
       candidates,
       notice:
         candidates.length === 0
-          ? 'No valid publisher names were found in this Excel/CSV file.'
-          : null,
+          ? scope === 'technical'
+            ? 'No publishers to import. In All Publishers, check Technical for the publishers to include, or choose Midweek or Weekend to import the full list.'
+            : 'No valid publisher names were found in this Excel/CSV file.'
+          : 'Review names, standings and group numbers before importing. When a Technical column is present, only checked publishers enter the Technical list.',
     };
   }
 
@@ -154,13 +155,6 @@ export async function commitImportedCandidates(
   scope: PublisherScope,
   selectedCandidates: readonly ImportCandidate[],
 ): Promise<{ readonly inserted: number; readonly skipped: number }> {
-  const drafts: PublisherDraft[] = selectedCandidates
-    .filter((item) => item.selected)
-    .map((item) => ({
-      scope,
-      displayName: item.displayName,
-      gender: item.gender,
-      standing: item.standing,
-    }));
+  const drafts = selectedPublisherDrafts(scope, selectedCandidates);
   return batchInsertPublishers(scope, drafts);
 }

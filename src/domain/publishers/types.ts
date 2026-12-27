@@ -38,6 +38,7 @@ export interface Publisher {
   readonly normalizedName: string;
   readonly gender: PublisherGender;
   readonly standing: PublisherStanding | null;
+  readonly groupNumber: number | null;
   readonly capabilities: PublisherCapabilities;
   readonly isActive: boolean;
   readonly notes: string | null;
@@ -50,6 +51,7 @@ export interface PublisherDraft {
   readonly displayName: string;
   readonly gender?: PublisherGender;
   readonly standing?: PublisherStanding | null;
+  readonly groupNumber?: number | null;
   readonly capabilities?: PublisherCapabilities;
   readonly isActive?: boolean;
   readonly notes?: string | null;
@@ -110,6 +112,7 @@ export function validatePublisherDraft(draft: PublisherDraft): {
   readonly normalizedName: string;
   readonly gender: PublisherGender;
   readonly standing: PublisherStanding | null;
+  readonly groupNumber: number | null;
   readonly capabilities: PublisherCapabilities;
   readonly isActive: boolean;
   readonly notes: string | null;
@@ -136,14 +139,24 @@ export function validatePublisherDraft(draft: PublisherDraft): {
   ) {
     throw new Error('Sisters can only be Unbaptized or Baptized.');
   }
+  const groupNumber = validateGroupNumber(draft.groupNumber);
   return {
     scope: draft.scope,
     displayName,
     normalizedName: normalizeName(displayName),
     gender,
     standing,
+    groupNumber,
     capabilities: draft.capabilities ?? {},
     isActive: draft.isActive ?? true,
     notes: draft.notes?.trim() || null,
   };
+}
+
+export function validateGroupNumber(value: unknown): number | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 5) {
+    throw new Error('Group number must be a whole number from 1 to 5.');
+  }
+  return value;
 }

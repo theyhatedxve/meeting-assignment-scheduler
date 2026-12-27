@@ -17,6 +17,7 @@ interface PublisherRow {
   normalized_name: string;
   gender: PublisherGender;
   standing: PublisherStanding | null;
+  group_number: number | null;
   capabilities_json: string;
   is_active: number;
   notes: string | null;
@@ -40,6 +41,7 @@ function mapRow(row: PublisherRow): Publisher {
     normalizedName: row.normalized_name,
     gender: row.gender,
     standing: row.standing,
+    groupNumber: row.group_number,
     capabilities: parseCapabilities(row.capabilities_json),
     isActive: row.is_active === 1,
     notes: row.notes,
@@ -76,8 +78,8 @@ export async function createPublisher(draft: PublisherDraft): Promise<Publisher>
 
   await db.runAsync(
     `INSERT INTO publishers
-      (id, scope, display_name, normalized_name, gender, standing, capabilities_json, is_active, notes, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      (id, scope, display_name, normalized_name, gender, standing, group_number, capabilities_json, is_active, notes, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
       clean.scope,
@@ -85,6 +87,7 @@ export async function createPublisher(draft: PublisherDraft): Promise<Publisher>
       clean.normalizedName,
       clean.gender,
       clean.standing,
+      clean.groupNumber,
       JSON.stringify(clean.capabilities),
       clean.isActive ? 1 : 0,
       clean.notes,
@@ -121,7 +124,7 @@ export async function updatePublisher(
 
   await db.runAsync(
     `UPDATE publishers
-       SET display_name = ?, normalized_name = ?, gender = ?, standing = ?,
+       SET display_name = ?, normalized_name = ?, gender = ?, standing = ?, group_number = ?,
            capabilities_json = ?, is_active = ?, notes = ?, updated_at = ?
      WHERE id = ?`,
     [
@@ -129,6 +132,7 @@ export async function updatePublisher(
       clean.normalizedName,
       clean.gender,
       clean.standing,
+      clean.groupNumber,
       JSON.stringify(clean.capabilities),
       clean.isActive ? 1 : 0,
       clean.notes,
@@ -167,8 +171,8 @@ export async function batchInsertPublishers(
       }
       await db.runAsync(
         `INSERT INTO publishers
-          (id, scope, display_name, normalized_name, gender, standing, capabilities_json, is_active, notes, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+          (id, scope, display_name, normalized_name, gender, standing, group_number, capabilities_json, is_active, notes, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
         [
           createId('pub'),
           scope,
@@ -176,6 +180,7 @@ export async function batchInsertPublishers(
           clean.normalizedName,
           clean.gender,
           clean.standing,
+          clean.groupNumber,
           JSON.stringify(clean.capabilities),
           clean.notes,
           now,

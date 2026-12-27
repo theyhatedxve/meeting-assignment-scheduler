@@ -91,12 +91,22 @@ Root Stack (`src/app/_layout.tsx`)
   - **Bottom Action Bar (outside preview)**: `Save to Phone` and `Share (Messenger / Apps)`.
 
 ### Stack: Publisher Auto-Import (`/import/publishers`)
-- **Purpose**: Automatically extract publisher names offline from a CSV, PNG photo/screenshot, or PDF file.
+- **Purpose**: Import publishers offline from Excel (`.xlsx`, `.xls`, `.xltx`), CSV, PNG photo/screenshot, or PDF files.
 - **Key Components**:
   - **Target Scope Selector**: `Technical` | `Midweek` | `Weekend`.
-  - **Source Picker Buttons**: `Pick CSV File`, `Pick PNG / Image (Offline OCR)`, `Pick PDF File`.
+  - **Source Picker Buttons**: `Excel` (Excel or CSV), `PNG` (offline OCR), and `PDF`.
   - **Editable Review List**: Extracted names with checkboxes, inline rename, standing/gender quick-picker, and **Already exists** duplicate badges.
   - **Bottom Action Bar**: `Import X Selected Publishers` and `Cancel`.
+
+#### Excel publisher templates
+- Choose the target list before picking the file. Switching the target clears the previous review.
+- For a multi-sheet template, import reads **All Publishers** (also accepts **All Publisher**), regardless of tab order. The derived Brothers, Sisters, Technicals, and Per Groups sheets are not imported again. Other workbooks use their first sheet.
+- Recognized template columns: **Name**, **Gender**, **Standing**, **Technical**, **Group number**, and **Notes**. Hidden ordering columns and side notes are ignored.
+- **Technical**: if the Technical column exists, only checked publishers are included. Native Excel checkboxes and TRUE/FALSE values are supported. Older files without that column retain the existing full-list import behavior.
+- **Midweek / Weekend**: include the full master list, preserving gender, standing, group number, and notes.
+- **Group number**: blank or one integer from 1 to 5. Invalid group/checkbox values appear unchecked with an explanation; correct them in the source file before importing.
+- Review shows gender, standing, group number, and notes. Active duplicates in the selected scope remain unchecked and are skipped on save. Importing again does not update existing publishers.
+- Group numbers appear in the publisher list, can be edited in the publisher form, and are retained in local JSON backups. Older backups without group numbers restore with no group assigned.
 
 ---
 
