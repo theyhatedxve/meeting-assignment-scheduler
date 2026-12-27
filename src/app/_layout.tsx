@@ -12,6 +12,7 @@ import {
 import { getDatabase } from '../data/database';
 import { loadCongregationSettings } from '../data/repositories/congregationRepo';
 import { AppRefreshProvider } from '../state/AppRefreshContext';
+import { AppUpdateProvider } from '../state/AppUpdateContext';
 import { ThemeProvider, useAppTheme } from '../state/ThemeContext';
 
 interface BootState {
@@ -62,6 +63,14 @@ function RootNavigator() {
       <Stack.Screen
         name="settings/congregation-profile"
         options={{ title: 'Congregation Profile' }}
+      />
+      <Stack.Screen
+        name="settings/updates"
+        options={{ title: 'Software Update' }}
+      />
+      <Stack.Screen
+        name="settings/about"
+        options={{ title: 'About' }}
       />
     </Stack>
   );
@@ -124,7 +133,9 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <ThemeProvider initialMode={bootState.initialTheme}>
         <AppRefreshProvider>
-          <RootShell isNewUser={bootState.isNewUser} />
+          <AppUpdateProvider>
+            <RootShell isNewUser={bootState.isNewUser} />
+          </AppUpdateProvider>
         </AppRefreshProvider>
       </ThemeProvider>
     </SafeAreaProvider>

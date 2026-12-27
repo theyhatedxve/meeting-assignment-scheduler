@@ -1,107 +1,220 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { LIGHT_PALETTE, RADII, SPACING } from '../../constants/theme';
-import { formatReadableDate } from '../../domain/common/dates';
+import Svg, { Path } from 'react-native-svg';
+import {
+  formatKhmsDate,
+  formatS89PartValue,
+} from '../../domain/midweek/exportTemplates';
 import type { S89SlipData } from '../../domain/midweek/types';
 
+function CheckBox({ checked }: { readonly checked: boolean }) {
+  return (
+    <View style={styles.checkbox}>
+      {checked ? (
+        <View style={styles.checkOverlay} pointerEvents="none">
+          <Svg width={24} height={24} viewBox="-4 0 32 32">
+            <Path
+              d="M19.375 5.063l-9.5 13.625-6.563-4.875-3.313 4.594 11.188 8.531 12.813-18.375z"
+              fill="#070750"
+            />
+          </Svg>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 /**
- * Editorial light-surface S-89 Student Assignment Slip card for PNG capture.
+ * Official S-89-E 11/23 Student Assignment Slip card matching KHMS layout for PNG capture.
  */
 export function S89SlipCard({
   slip,
-  congregationName,
 }: {
   readonly slip: S89SlipData;
-  readonly congregationName: string;
+  readonly congregationName?: string;
 }) {
+  const lowerHall = slip.hallLabel.toLowerCase();
+  const isMain = lowerHall.includes('main');
+  const isAux1 = !isMain && (lowerHall.includes('1') || lowerHall.includes('aux'));
+  const isAux2 = !isMain && lowerHall.includes('2');
+
+  const studentDisplay =
+    slip.studentName && slip.studentName !== 'Not assigned'
+      ? slip.studentName
+      : '';
+  const assistantDisplay = slip.assistantName ?? '';
+  const dateDisplay = formatKhmsDate(slip.meetingDate);
+  const partDisplay = formatS89PartValue(slip.partTitle, slip.studyPoint);
+
   return (
     <View style={styles.card}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Assignment Slip (S-89)</Text>
-        <Text style={styles.sub}>
-          {congregationName || 'Our Christian Life and Ministry Meeting'}
-        </Text>
+      <Text style={styles.slipTitle}>
+        OUR CHRISTIAN LIFE AND MINISTRY MEETING ASSIGNMENT
+      </Text>
+
+      <View style={styles.student}>
+        <View style={styles.infoline}>
+          <Text style={styles.fieldLabel}>Name:</Text>
+          <View style={styles.dottedLine}>
+            <Text style={styles.fieldValue} numberOfLines={1}>
+              {studentDisplay}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.infoline}>
+          <Text style={styles.fieldLabel}>Assistant:</Text>
+          <View style={styles.dottedLine}>
+            <Text style={styles.fieldValue} numberOfLines={1}>
+              {assistantDisplay}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.infoline}>
+          <Text style={styles.fieldLabel}>Date:</Text>
+          <View style={styles.dottedLine}>
+            <Text style={styles.fieldValue} numberOfLines={1}>
+              {dateDisplay}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.infoline}>
+          <Text style={styles.fieldLabel}>Part no.:</Text>
+          <View style={styles.dottedLine}>
+            <Text style={styles.fieldValue} numberOfLines={1}>
+              {partDisplay}
+            </Text>
+          </View>
+        </View>
       </View>
 
-      <View style={styles.body}>
-        <View style={[styles.row, styles.rowBorder]}>
-          <Text style={styles.label}>Student</Text>
-          <Text style={styles.valueStrong}>{slip.studentName}</Text>
-        </View>
-
-        {slip.assistantName ? (
-          <View style={[styles.row, styles.rowBorder]}>
-            <Text style={styles.label}>Assistant</Text>
-            <Text style={styles.value}>{slip.assistantName}</Text>
+      <View style={styles.classesBlock}>
+        <Text style={styles.classesHeader}>To be given in:</Text>
+        <View style={styles.classes}>
+          <View style={styles.room}>
+            <CheckBox checked={isMain} />
+            <Text style={styles.roomText}>Main Hall</Text>
           </View>
-        ) : null}
-
-        <View style={[styles.row, styles.rowBorder]}>
-          <Text style={styles.label}>Date</Text>
-          <Text style={styles.value}>{formatReadableDate(slip.meetingDate)}</Text>
-        </View>
-
-        <View style={[styles.row, styles.rowBorder]}>
-          <Text style={styles.label}>Part</Text>
-          <Text style={styles.value}>{slip.partTitle}</Text>
-        </View>
-
-        {slip.studyPoint ? (
-          <View style={[styles.row, styles.rowBorder]}>
-            <Text style={styles.label}>Study Point</Text>
-            <Text style={styles.value}>{slip.studyPoint}</Text>
+          <View style={styles.room}>
+            <CheckBox checked={isAux1} />
+            <Text style={styles.roomText}>Auxiliary classroom 1</Text>
           </View>
-        ) : null}
-
-        <View style={styles.row}>
-          <Text style={styles.label}>Hall</Text>
-          <Text style={styles.value}>{slip.hallLabel}</Text>
+          <View style={styles.room}>
+            <CheckBox checked={isAux2} />
+            <Text style={styles.roomText}>Auxiliary classroom 2</Text>
+          </View>
         </View>
       </View>
+
+      <Text style={styles.subnote}>
+        <Text style={styles.bold}>Note to student: </Text>
+        The source material and study point for your assignment can be found in
+        the <Text style={styles.italic}>Life and Ministry Meeting Workbook</Text>
+        . Please review the instructions for the part as outlined in{' '}
+        <Text style={styles.italic}>
+          Instructions for Our Christian Life and Ministry Meeting
+        </Text>{' '}
+        (S-38).
+      </Text>
+
+      <Text style={styles.version}>S-89-E 11/23</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: LIGHT_PALETTE.card,
-    borderRadius: RADII.card,
-    borderWidth: 1.5,
-    borderColor: LIGHT_PALETTE.accent,
-    overflow: 'hidden',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: 'rgba(128, 128, 128, 0.35)',
+    padding: 22,
+    gap: 18,
   },
-  header: {
-    backgroundColor: LIGHT_PALETTE.accentSoft,
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md + 2,
-    borderBottomWidth: 1,
-    borderBottomColor: LIGHT_PALETTE.divider,
-    gap: 2,
+  slipTitle: {
+    textAlign: 'center',
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#111111',
+    lineHeight: 20,
   },
-  title: {
-    fontSize: 17,
-    fontWeight: '800',
-    letterSpacing: -0.2,
-    color: LIGHT_PALETTE.accent,
+  student: {
+    gap: 10,
   },
-  sub: {
+  infoline: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 6,
+  },
+  fieldLabel: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: '#111111',
+  },
+  dottedLine: {
+    flex: 1,
+    borderBottomWidth: 1.5,
+    borderStyle: 'dotted',
+    borderBottomColor: 'rgba(0, 0, 0, 0.56)',
+    paddingLeft: 6,
+    paddingBottom: 1,
+    minHeight: 20,
+    justifyContent: 'flex-end',
+  },
+  fieldValue: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: '#070777',
+  },
+  classesBlock: {
+    gap: 6,
+  },
+  classesHeader: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: '#111111',
+  },
+  classes: {
+    gap: 6,
+  },
+  room: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingLeft: 20,
+  },
+  checkbox: {
+    width: 14,
+    height: 14,
+    borderWidth: 1,
+    borderColor: '#000000',
+    position: 'relative',
+    overflow: 'visible',
+  },
+  checkOverlay: {
+    position: 'absolute',
+    top: -8,
+    left: -5,
+  },
+  roomText: {
+    fontSize: 13.5,
+    color: '#111111',
+  },
+  subnote: {
     fontSize: 12,
-    fontWeight: '500',
-    color: LIGHT_PALETTE.textMuted,
+    lineHeight: 17,
+    color: '#111111',
+    textAlign: 'justify',
   },
-  body: {
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.sm,
+  bold: {
+    fontWeight: '700',
   },
-  row: {
-    paddingVertical: SPACING.sm + 2,
-    gap: 2,
+  italic: {
+    fontStyle: 'italic',
   },
-  rowBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: LIGHT_PALETTE.divider,
+  version: {
+    fontSize: 11.5,
+    color: '#222222',
   },
-  label: { fontSize: 11, fontWeight: '600', color: LIGHT_PALETTE.textMuted, textTransform: 'uppercase', letterSpacing: 0.4 },
-  valueStrong: { fontSize: 17, fontWeight: '800', color: LIGHT_PALETTE.text },
-  value: { fontSize: 15, fontWeight: '600', color: LIGHT_PALETTE.text },
 });

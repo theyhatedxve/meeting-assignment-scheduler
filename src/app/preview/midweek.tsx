@@ -19,6 +19,7 @@ import {
   type MidweekMeeting,
   type S89SlipData,
 } from '../../domain/midweek/types';
+import type { WolLanguage } from '../../domain/imports/wolParser';
 import { captureViewAsPng, shareLocalFile } from '../../services/exportService';
 import {
   exportMidweekS140Pdf,
@@ -38,6 +39,7 @@ export default function MidweekPreviewScreen() {
 
   const [mode, setMode] = useState<'s140' | 's89'>('s140');
   const [congName, setCongName] = useState('');
+  const [language, setLanguage] = useState<WolLanguage>('en');
   const [meeting, setMeeting] = useState<MidweekMeeting | null>(null);
   const [monthMeetings, setMonthMeetings] = useState<MidweekMeeting[]>([]);
   const [nameById, setNameById] = useState<Map<string, string>>(new Map());
@@ -54,6 +56,7 @@ export default function MidweekPreviewScreen() {
         loadMidweekMeetingByWeek(weekStart),
       ]);
       setCongName(settings.congregationName);
+      setLanguage(settings.programLanguage);
       setNameById(new Map(pubs.map((p) => [p.id, p.displayName])));
       setMeeting(current);
 
@@ -79,7 +82,9 @@ export default function MidweekPreviewScreen() {
     setBusy(true);
     try {
       const targets = allMonth ? monthMeetings : [meeting];
-      const uri = await exportMidweekS140Pdf(congName, targets, nameById);
+      const uri = await exportMidweekS140Pdf(congName, targets, nameById, {
+        language,
+      });
       await shareLocalFile(uri, 'application/pdf', 'Share Midweek S-140 PDF');
     } catch (err) {
       Alert.alert('Export Failed', err instanceof Error ? err.message : 'Error');

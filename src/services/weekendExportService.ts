@@ -1,6 +1,6 @@
-import * as Print from 'expo-print';
 import { formatReadableDate } from '../domain/common/dates';
 import type { WeekendExportModel } from '../components/export/WeekendScheduleCard';
+import { exportScheduleHtmlAsPdf } from './exportService';
 
 function esc(text: string): string {
   return text
@@ -67,6 +67,5 @@ export async function exportWeekendSchedulePdf(
 </body>
 </html>`;
 
-  const { uri } = await Print.printToFileAsync({ html });
-  return uri;
+  return exportScheduleHtmlAsPdf(html);
 }

@@ -1,10 +1,10 @@
 import type { ComponentRef, RefObject } from 'react';
-import type { View } from 'react-native';
+import { Platform, type View } from 'react-native';
 import { File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
-import { formatReadableDate } from '../domain/common/dates';
+import { createId, formatReadableDate } from '../domain/common/dates';
 import { TASK_SLOTS, type TechnicalMeetingType } from '../domain/technical/assignments';
 
 export interface TechnicalExportModel {
@@ -93,9 +93,23 @@ export async function captureViewAsPng(
 export async function exportTechnicalSchedulePdf(
   model: TechnicalExportModel,
 ): Promise<string> {
-  const html = buildTechnicalScheduleHtml(model);
-  const { uri } = await Print.printToFileAsync({ html });
-  return normalizeFileUri(uri);
+  return exportScheduleHtmlAsPdf(buildTechnicalScheduleHtml(model));
+}
+
+export async function exportScheduleHtmlAsPdf(html: string): Promise<string> {
+  if (Platform.OS !== 'android') {
+    const { uri } = await Print.printToFileAsync({ html });
+    return uri;
+  }
+
+  // Expo Go's Android printer writes to the host cache. Use the returned
+  // bytes to write a file in this project's cache, where sharing is allowed.
+  const { base64 } = await Print.printToFileAsync({ html, base64: true });
+  if (!base64) throw new Error('The printer did not return any PDF data.');
+
+  const target = new File(Paths.cache, `${createId('schedule')}.pdf`);
+  target.write(base64, { encoding: 'base64' });
+  return target.uri;
 }
 
 export async function shareLocalFile(

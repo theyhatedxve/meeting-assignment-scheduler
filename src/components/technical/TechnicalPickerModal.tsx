@@ -10,7 +10,10 @@ import {
 } from 'react-native';
 import { AlertTriangle, Check, Search } from 'lucide-react-native';
 import { RADII, SPACING } from '../../constants/theme';
-import { publisherStandingLabel } from '../../domain/publishers/types';
+import {
+  publisherStandingLabel,
+  type PublisherStanding,
+} from '../../domain/publishers/types';
 import type { TechnicalCandidate } from '../../domain/technical/assignments';
 import { useAppTheme } from '../../state/ThemeContext';
 import { AppButton } from '../common/AppButton';
@@ -25,6 +28,14 @@ interface TechnicalPickerModalProps {
   readonly onClose: () => void;
 }
 
+const STANDING_TABS = [
+  { key: 'all', label: 'All' },
+  { key: 'unbaptized', label: 'Unbaptized' },
+  { key: 'baptized', label: 'Baptized' },
+  { key: 'elder', label: 'Elder' },
+  { key: 'ministerial-servant', label: 'Ministerial' },
+] as const satisfies readonly { key: PublisherStanding | 'all'; label: string }[];
+
 export function TechnicalPickerModal({
   visible,
   slotLabel,
@@ -35,19 +46,26 @@ export function TechnicalPickerModal({
 }: TechnicalPickerModalProps) {
   const { palette } = useAppTheme();
   const [query, setQuery] = useState('');
+  const [standingTab, setStandingTab] = useState<PublisherStanding | 'all'>('all');
 
   const sorted = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const filtered = q
-      ? candidates.filter((c) => c.displayName.toLowerCase().includes(q))
-      : [...candidates];
+    const filtered = candidates.filter((candidate) =>
+      (standingTab === 'all' || candidate.standing === standingTab) &&
+      candidate.displayName.toLowerCase().includes(q),
+    );
 
     return filtered.sort((a, b) => {
       if (a.eligible !== b.eligible) return a.eligible ? -1 : 1;
       if (a.recommended !== b.recommended) return a.recommended ? -1 : 1;
       return a.displayName.localeCompare(b.displayName);
     });
-  }, [candidates, query]);
+  }, [candidates, query, standingTab]);
+
+  const closePicker = () => {
+    setStandingTab('all');
+    onClose();
+  };
 
   const handleChoose = (candidate: TechnicalCandidate) => {
     if (!candidate.eligible) return;
@@ -62,7 +80,7 @@ export function TechnicalPickerModal({
             text: 'Assign Anyway',
             onPress: () => {
               onSelect(candidate.id);
-              onClose();
+              closePicker();
             },
           },
         ],
@@ -70,11 +88,11 @@ export function TechnicalPickerModal({
       return;
     }
     onSelect(candidate.id);
-    onClose();
+    closePicker();
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={closePicker}>
       <View style={styles.backdrop}>
         <View style={[styles.sheet, { backgroundColor: palette.card }]}>
           <View style={[styles.handle, { backgroundColor: palette.border }]} />
@@ -89,15 +107,42 @@ export function TechnicalPickerModal({
               placeholder="Type a name..."
               leftIcon={<Search size={17} color={palette.textMuted} strokeWidth={1.9} />}
             />
+            <View accessibilityRole="tablist" style={styles.tabs}>
+              {STANDING_TABS.map(({ key, label }) => {
+                const selected = standingTab === key;
+                return (
+                  <Pressable
+                    key={key}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected }}
+                    onPress={() => setStandingTab(key)}
+                    style={[
+                      styles.tab,
+                      {
+                        backgroundColor: selected ? palette.accentSoft : palette.elevated,
+                        borderColor: selected ? palette.accent : palette.border,
+                      },
+                    ]}
+                  >
+                    <Text style={[styles.tabLabel, { color: selected ? palette.accent : palette.text }]}>
+                      {label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
 
           <ScrollView
+            key={standingTab}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.list}
           >
             {sorted.length === 0 ? (
               <Text style={[styles.empty, { color: palette.textMuted }]}>
-                No publishers found. Add publishers in the Publishers tab under Technical.
+                {candidates.length === 0
+                  ? 'No Technical publishers found. Add publishers in the Publishers tab under Technical.'
+                  : 'No publishers match this standing or search.'}
               </Text>
             ) : (
               sorted.map((candidate) => {
@@ -190,14 +235,14 @@ export function TechnicalPickerModal({
               variant="secondary"
               onPress={() => {
                 onSelect(null);
-                onClose();
+                closePicker();
               }}
               style={styles.footerBtn}
             />
             <AppButton
               label="Cancel"
               variant="ghost"
-              onPress={onClose}
+              onPress={closePicker}
               style={styles.footerBtn}
             />
           </View>
@@ -227,6 +272,17 @@ const styles = StyleSheet.create({
   },
   header: { padding: SPACING.lg, paddingBottom: SPACING.sm, gap: SPACING.sm },
   title: { fontSize: 19, fontWeight: '700', letterSpacing: -0.2 },
+  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.xs },
+  tab: {
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: RADII.pill,
+    paddingHorizontal: SPACING.sm,
+  },
+  tabLabel: { fontSize: 13, fontWeight: '600', textAlign: 'center' },
   list: { paddingHorizontal: SPACING.lg, paddingBottom: SPACING.md, gap: SPACING.sm },
   empty: { fontSize: 14, textAlign: 'center', paddingVertical: SPACING.xl },
   row: {
