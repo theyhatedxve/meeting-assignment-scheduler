@@ -123,7 +123,7 @@ export default function ImportPublishersScreen() {
     <AppScreen>
       <AppCard>
         <Text style={[styles.heading, { color: palette.text }]}>
-          Target Roster
+          Target Publisher List
         </Text>
         <SegmentedControl
           options={PUBLISHER_SCOPES}

@@ -38,7 +38,10 @@ export default function OnboardingScreen() {
   const [weekendDay, setWeekendDay] = useState(7);
   const [enableAuxClass, setEnableAuxClass] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [nameError, setNameError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const isSetupValid = congregationName.trim().length >= 2;
 
   useEffect(() => {
     let active = true;
@@ -62,7 +65,12 @@ export default function OnboardingScreen() {
 
   const handleFinish = async () => {
     if (saving) return;
+    if (!isSetupValid) {
+      setNameError('Please enter your congregation name to continue.');
+      return;
+    }
     setSaving(true);
+    setNameError(null);
     setError(null);
     try {
       await saveCongregationSettings({
@@ -119,7 +127,11 @@ export default function OnboardingScreen() {
         {step === 2 ? (
           <OnboardingSetupStep
             congregationName={congregationName}
-            onChangeCongregationName={setCongregationName}
+            onChangeCongregationName={(value) => {
+              setCongregationName(value);
+              if (nameError && value.trim().length >= 2) setNameError(null);
+            }}
+            nameError={nameError}
             programLanguage={programLanguage}
             onChangeProgramLanguage={setProgramLanguage}
             midweekDay={midweekDay}
@@ -171,6 +183,7 @@ export default function OnboardingScreen() {
             <AppButton
               label="Finish Setup"
               loading={saving}
+              disabled={!isSetupValid}
               onPress={handleFinish}
               style={styles.pairItem}
             />

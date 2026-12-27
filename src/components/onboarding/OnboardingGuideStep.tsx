@@ -7,11 +7,11 @@ import { AppCard } from '../common/AppCard';
 
 const GUIDE_STEPS = [
   {
-    key: 'rosters',
+    key: 'publishers',
     icon: Users,
-    title: 'Build your rosters',
+    title: 'Assign Publishers',
     description:
-      'Keep separate Technical, Midweek, and Weekend publisher lists, or import from CSV, PNG, or PDF.',
+      'Manage separate Technical, Midweek, and Weekend publisher lists, or import from CSV, PNG, or PDF.',
   },
   {
     key: 'schedule',

@@ -82,7 +82,7 @@ export function BackupSettingsCard({
         Local Backup & Restore
       </Text>
       <Text style={[styles.helper, { color: palette.textMuted }]}>
-        Save a complete offline JSON snapshot of all schedules and rosters, or
+        Save a complete offline JSON snapshot of all schedules and publishers, or
         restore from a previous file.
       </Text>
       <AppButton

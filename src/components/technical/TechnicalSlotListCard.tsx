@@ -73,7 +73,7 @@ export function TechnicalSlotListCard({
     <View style={styles.section}>
       <View style={styles.toolbar}>
         <Text style={[styles.heading, { color: palette.text }]}>
-          Duty Roster
+          Duty Assignments
         </Text>
 
         <View style={styles.toolBtns}>

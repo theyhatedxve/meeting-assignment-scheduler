@@ -24,6 +24,7 @@ const WEEKEND_DAYS = [
 export interface OnboardingSetupStepProps {
   readonly congregationName: string;
   readonly onChangeCongregationName: (value: string) => void;
+  readonly nameError?: string | null;
   readonly programLanguage: WolLanguage;
   readonly onChangeProgramLanguage: (language: WolLanguage) => void;
   readonly midweekDay: number;
@@ -37,6 +38,7 @@ export interface OnboardingSetupStepProps {
 export function OnboardingSetupStep({
   congregationName,
   onChangeCongregationName,
+  nameError,
   programLanguage,
   onChangeProgramLanguage,
   midweekDay,
@@ -61,12 +63,13 @@ export function OnboardingSetupStep({
 
       <AppCard>
         <AppInput
-          label="Congregation Name"
+          label="Congregation Name *"
           value={congregationName}
           onChangeText={onChangeCongregationName}
           placeholder="e.g. Central Congregation"
           autoCapitalize="words"
           returnKeyType="done"
+          error={nameError}
         />
 
         <View style={styles.field}>

@@ -81,7 +81,7 @@ export default function PublishersScreen() {
       <View style={styles.headerBlock}>
         <Text style={[styles.title, { color: palette.text }]}>Publishers</Text>
         <Text style={[styles.subtitle, { color: palette.textMuted }]}>
-          Local rosters for Technical, Midweek, and Weekend
+          Local publisher lists for Technical, Midweek, and Weekend
         </Text>
       </View>
 
@@ -109,7 +109,7 @@ export default function PublishersScreen() {
           <TextInput
             value={search}
             onChangeText={setSearch}
-            placeholder="Search roster..."
+            placeholder="Search publishers..."
             placeholderTextColor={palette.textMuted}
             returnKeyType="search"
             style={[styles.searchInput, { color: palette.text }]}
@@ -154,7 +154,7 @@ export default function PublishersScreen() {
 
       <AppCard>
         <View style={styles.listHeader}>
-          <Text style={[styles.sectionTitle, { color: palette.text }]}>Roster</Text>
+          <Text style={[styles.sectionTitle, { color: palette.text }]}>Publisher List</Text>
           <Text style={[styles.count, { color: palette.textMuted }]}>
             {visiblePublishers.length}
           </Text>
@@ -164,7 +164,7 @@ export default function PublishersScreen() {
           <Text style={[styles.empty, { color: palette.textMuted }]}>
             {search.trim()
               ? 'No publishers match your search.'
-              : 'No publishers in this roster yet. Tap Add or Import above.'}
+              : 'No publishers in this list yet. Tap Add or Import above.'}
           </Text>
         ) : (
           <View style={styles.list}>
