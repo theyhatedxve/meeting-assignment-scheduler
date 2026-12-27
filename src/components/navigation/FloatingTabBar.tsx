@@ -1,5 +1,6 @@
 import React from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRouter, type Href } from 'expo-router';
 import {
   BookOpen,
   CalendarDays,
@@ -26,13 +27,13 @@ export interface FloatingTabBarProps {
     string,
     { readonly options?: { readonly title?: string } } | undefined
   >;
-  readonly navigation: {
-    readonly emit: (event: {
+  readonly navigation?: {
+    readonly emit?: (event: {
       type: 'tabPress';
       target: string;
       canPreventDefault: true;
-    }) => { defaultPrevented: boolean };
-    readonly navigate: (name: string, params?: object) => void;
+    }) => { defaultPrevented?: boolean };
+    readonly navigate?: (name: string, params?: object) => void;
   };
 }
 
@@ -65,6 +66,7 @@ export function FloatingTabBar({
 }: FloatingTabBarProps) {
   const { palette } = useAppTheme();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
 
   return (
     <View
@@ -91,13 +93,16 @@ export function FloatingTabBar({
             typeof options?.title === 'string' ? options.title : route.name;
 
           const onPress = () => {
-            const event = navigation.emit({
+            const event = navigation?.emit?.({
               type: 'tabPress',
               target: route.key,
               canPreventDefault: true,
             });
-            if (!isFocused && !event.defaultPrevented) {
+            if (isFocused || event?.defaultPrevented) return;
+            if (navigation?.navigate) {
               navigation.navigate(route.name, route.params);
+            } else {
+              router.navigate(`/(tabs)/${route.name}` as Href);
             }
           };
 
