@@ -17,6 +17,21 @@ export async function readPickedFileText(uri: string): Promise<string> {
   }
 }
 
+export async function readPickedFileBytes(uri: string): Promise<Uint8Array> {
+  let bytes: Uint8Array;
+  try {
+    const response = await fetch(uri);
+    const buffer = await response.arrayBuffer();
+    bytes = new Uint8Array(buffer);
+  } catch {
+    bytes = await new File(uri).bytes();
+  }
+  if (bytes.length === 0 || bytes.length > MAX_IMPORT_BYTES) {
+    throw new Error('Selected file is empty or exceeds the 20 MB limit.');
+  }
+  return bytes;
+}
+
 /**
  * Reads a user-picked PDF file into bytes, verifies size & %PDF- header,
  * and decodes safely as latin1/utf-8 text for stream parsing.

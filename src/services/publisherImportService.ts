@@ -7,11 +7,16 @@ import {
   parsePublishersCsv,
   type ImportCandidate,
 } from '../domain/imports/csvParser';
+import { parsePublishersExcel } from '../domain/imports/excelParser';
 import { extractNamesFromRawText } from '../domain/imports/textNameExtractor';
 import type { PublisherDraft, PublisherScope } from '../domain/publishers/types';
-import { readPickedFileText, readValidatedPdfText } from './localFileReader';
+import {
+  readPickedFileBytes,
+  readPickedFileText,
+  readValidatedPdfText,
+} from './localFileReader';
 
-export type ImportSourceKind = 'csv' | 'image' | 'pdf';
+export type ImportSourceKind = 'excel' | 'image' | 'pdf';
 
 export interface OcrEngine {
   readonly extractTextFromImage: (fileUri: string) => Promise<string>;
@@ -58,8 +63,13 @@ export async function pickAndParsePublishers(
   scope: PublisherScope,
 ): Promise<PickAndParseResult> {
   const mimeTypes =
-    source === 'csv'
-      ? ['text/csv', 'text/comma-separated-values', 'text/plain']
+    source === 'excel'
+      ? [
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          'application/vnd.ms-excel',
+          'text/csv',
+          'text/comma-separated-values',
+        ]
       : source === 'pdf'
         ? ['application/pdf']
         : ['image/png', 'image/jpeg', 'image/webp'];
@@ -77,16 +87,19 @@ export async function pickAndParsePublishers(
   const asset = picked.assets[0];
   const existing = await getExistingActiveNormalized(scope);
 
-  if (source === 'csv') {
-    const content = await readPickedFileText(asset.uri);
-    const candidates = parsePublishersCsv(content, existing);
+  if (source === 'excel') {
+    const lowerName = (asset.name ?? '').toLowerCase();
+    const isPlainCsv = lowerName.endsWith('.csv') || lowerName.endsWith('.txt');
+    const candidates = isPlainCsv
+      ? parsePublishersCsv(await readPickedFileText(asset.uri), existing)
+      : parsePublishersExcel(await readPickedFileBytes(asset.uri), existing);
     return {
       cancelled: false,
       fileName: asset.name,
       candidates,
       notice:
         candidates.length === 0
-          ? 'No valid publisher names were found in this CSV file.'
+          ? 'No valid publisher names were found in this Excel/CSV file.'
           : null,
     };
   }

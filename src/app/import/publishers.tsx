@@ -138,9 +138,9 @@ export default function ImportPublishersScreen() {
         </Text>
         <View style={styles.sourceRow}>
           <AppButton
-            label="CSV"
+            label="Excel"
             icon={<FileSpreadsheet size={16} color={palette.onAccent} strokeWidth={2} />}
-            onPress={() => handlePick('csv')}
+            onPress={() => handlePick('excel')}
             disabled={busy}
             style={styles.sourceBtn}
           />

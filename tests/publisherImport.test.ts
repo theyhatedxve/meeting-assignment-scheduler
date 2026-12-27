@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as XLSX from 'xlsx';
 import { parsePublishersCsv } from '../src/domain/imports/csvParser';
+import { parsePublishersExcel } from '../src/domain/imports/excelParser';
 import { extractNamesFromRawText } from '../src/domain/imports/textNameExtractor';
 
 test('parses multi-column CSV and flags existing active duplicates', () => {
@@ -42,4 +44,22 @@ test('extracts likely names from raw OCR/PDF text while filtering header noise',
     .map((r) => r.displayName);
 
   assert.deepEqual(selectedNames, ['Juan Dela Cruz', 'Mark Reyes']);
+});
+
+test('parses Excel (.xlsx) workbook into publisher import candidates', () => {
+  const sheet = XLSX.utils.aoa_to_sheet([
+    ['Name', 'Gender', 'Standing'],
+    ['Alexander Ballos', 'Brother', 'Elder'],
+    ['Chelsea Abalos', 'Sister', 'Unbaptized'],
+  ]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, sheet, 'Publishers');
+  const bytes = new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }));
+
+  const results = parsePublishersExcel(bytes, new Set());
+  assert.equal(results.length, 2);
+  assert.equal(results[0]?.displayName, 'Alexander Ballos');
+  assert.equal(results[0]?.standing, 'elder');
+  assert.equal(results[1]?.gender, 'sister');
+  assert.equal(results[1]?.standing, 'unbaptized');
 });
