@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Download } from 'lucide-react-native';
 import { AppButton } from '../../components/common/AppButton';
 import { AppCard } from '../../components/common/AppCard';
 import { AppInput } from '../../components/common/AppInput';
@@ -8,6 +9,7 @@ import { AppScreen } from '../../components/common/AppScreen';
 import { StagePublisherPickerModal } from '../../components/common/StagePublisherPickerModal';
 import { WeekNavigationCard } from '../../components/common/WeekNavigationCard';
 import { WeekendPublicTalkCard } from '../../components/weekend/WeekendPublicTalkCard';
+import { WeekendWatchtowerCard } from '../../components/weekend/WeekendWatchtowerCard';
 import { SPACING } from '../../constants/theme';
 import { loadCongregationSettings } from '../../data/repositories/congregationRepo';
 import { listTechnicalAssignmentsOnDate } from '../../data/repositories/midweekScheduleRepo';
@@ -20,10 +22,12 @@ import {
 import { addDays, nextWeekdayDate } from '../../domain/common/dates';
 import type { DatedAssignmentRef } from '../../domain/conflicts/sameDayConflicts';
 import type { Publisher } from '../../domain/publishers/types';
+import type { StageRoleKey } from '../../domain/roles/roleEligibility';
 import {
   createEmptyWeekendMeeting,
   type WeekendMeeting,
 } from '../../domain/weekend/types';
+import { fetchWolWeekendProgram } from '../../services/wolImportService';
 import { useAppRefresh } from '../../state/AppRefreshContext';
 import { useAppTheme } from '../../state/ThemeContext';
 
@@ -34,6 +38,15 @@ type PickerField =
   | 'wtConductor'
   | 'wtReader'
   | 'closingPrayer';
+
+const FIELD_ROLE: Record<PickerField, StageRoleKey> = {
+  chairman: 'weekend-chairman',
+  openingPrayer: 'weekend-prayer',
+  speaker: 'weekend-speaker',
+  wtConductor: 'weekend-wt-conductor',
+  wtReader: 'weekend-wt-reader',
+  closingPrayer: 'weekend-prayer',
+};
 
 export default function WeekendScreen() {
   const { palette } = useAppTheme();
@@ -48,6 +61,7 @@ export default function WeekendScreen() {
   const [techRefs, setTechRefs] = useState<DatedAssignmentRef[]>([]);
   const [activeField, setActiveField] = useState<PickerField | null>(null);
   const [saving, setSaving] = useState(false);
+  const [fetchingWol, setFetchingWol] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
 
   const publisherById = useMemo(
@@ -99,6 +113,29 @@ export default function WeekendScreen() {
     }
   };
 
+  const handleFetchWol = async () => {
+    if (!meeting) return;
+    setFetchingWol(true);
+    setStatus(null);
+    try {
+      const parsed = await fetchWolWeekendProgram(meetingDate);
+      setMeeting({
+        ...meeting,
+        wtStudyTitle: parsed.wtStudyTitle,
+        middleSong: parsed.middleSong,
+        closingSong: parsed.closingSong,
+      });
+      setStatus('Imported Watchtower Study & songs from WOL. Tap Save to keep it.');
+    } catch (err) {
+      Alert.alert(
+        'WOL Import Failed',
+        err instanceof Error ? err.message : 'Could not fetch WOL Weekend program.',
+      );
+    } finally {
+      setFetchingWol(false);
+    }
+  };
+
   if (!meeting) {
     return (
       <AppScreen>
@@ -131,6 +168,14 @@ export default function WeekendScreen() {
         onPrevWeek={() => setMeetingDate(addDays(meetingDate, -7))}
         onNextWeek={() => setMeetingDate(addDays(meetingDate, 7))}
         onChangeSpecialEvent={(specialEvent) => setMeeting({ ...meeting, specialEvent })}
+      />
+
+      <AppButton
+        label="Extract Weekend Program from WOL"
+        variant="secondary"
+        icon={<Download size={16} color={palette.text} strokeWidth={2} />}
+        onPress={handleFetchWol}
+        loading={fetchingWol}
       />
 
       {meeting.specialEvent === 'assembly' ? (
@@ -175,26 +220,16 @@ export default function WeekendScreen() {
             onPickLocalSpeaker={() => setActiveField('speaker')}
           />
 
-          <AppCard>
-            <Text style={[styles.heading, { color: palette.accent }]}>
-              Watchtower Study & Closing
-            </Text>
-            <AppInput
-              label="Middle Song"
-              value={meeting.middleSong}
-              onChangeText={(middleSong) => setMeeting({ ...meeting, middleSong })}
-              keyboardType="number-pad"
-            />
-            {pickRow('wtConductor', 'Watchtower Conductor', meeting.wtConductorPublisherId)}
-            {pickRow('wtReader', 'Watchtower Reader', meeting.wtReaderPublisherId)}
-            <AppInput
-              label="Closing Song"
-              value={meeting.closingSong}
-              onChangeText={(closingSong) => setMeeting({ ...meeting, closingSong })}
-              keyboardType="number-pad"
-            />
-            {pickRow('closingPrayer', 'Closing Prayer', meeting.closingPrayerPublisherId)}
-          </AppCard>
+          <WeekendWatchtowerCard
+            meeting={meeting}
+            conductorName={nameOf(meeting.wtConductorPublisherId)}
+            readerName={nameOf(meeting.wtReaderPublisherId)}
+            closingPrayerName={nameOf(meeting.closingPrayerPublisherId)}
+            onChangeMeeting={setMeeting}
+            onPickConductor={() => setActiveField('wtConductor')}
+            onPickReader={() => setActiveField('wtReader')}
+            onPickClosingPrayer={() => setActiveField('closingPrayer')}
+          />
         </>
       )}
 
@@ -219,17 +254,13 @@ export default function WeekendScreen() {
         title="Select Weekend Publisher"
         meetingDate={meetingDate}
         currentSource="weekend"
+        roleKey={activeField ? FIELD_ROLE[activeField] : 'weekend-prayer'}
         selectedPublisherId={
-          activeField === 'chairman'
-            ? meeting.chairmanPublisherId
-            : activeField === 'openingPrayer'
-              ? meeting.openingPrayerPublisherId
-              : activeField === 'speaker'
-                ? meeting.speakerPublisherId
-                : activeField === 'wtConductor'
-                  ? meeting.wtConductorPublisherId
-                  : activeField === 'wtReader'
-                    ? meeting.wtReaderPublisherId
+          activeField === 'chairman' ? meeting.chairmanPublisherId
+            : activeField === 'openingPrayer' ? meeting.openingPrayerPublisherId
+              : activeField === 'speaker' ? meeting.speakerPublisherId
+                : activeField === 'wtConductor' ? meeting.wtConductorPublisherId
+                  : activeField === 'wtReader' ? meeting.wtReaderPublisherId
                     : meeting.closingPrayerPublisherId
         }
         publishers={publishers}

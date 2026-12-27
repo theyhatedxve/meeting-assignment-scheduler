@@ -1,5 +1,6 @@
 import type { ComponentRef, RefObject } from 'react';
 import type { View } from 'react-native';
+import { File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
@@ -19,6 +20,26 @@ function escapeHtml(text: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+function normalizeFileUri(uri: string): string {
+  if (uri.startsWith('file://') || uri.startsWith('content://')) return uri;
+  return `file://${uri}`;
+}
+
+/**
+ * Copies any generated temp file into Paths.cache so Android FileProvider
+ * is guaranteed read permission when opening ExpoSharing.shareAsync.
+ */
+function ensureShareableCacheUri(rawUri: string, extension: 'png' | 'pdf' | 'json'): string {
+  const normalized = normalizeFileUri(rawUri);
+  const target = new File(Paths.cache, `share-${Date.now()}.${extension}`);
+  if (target.exists) {
+    target.delete();
+  }
+  const source = new File(normalized);
+  source.copy(target);
+  return target.uri;
 }
 
 export function buildTechnicalScheduleHtml(model: TechnicalExportModel): string {
@@ -42,16 +63,16 @@ export function buildTechnicalScheduleHtml(model: TechnicalExportModel): string 
 <head>
   <meta charset="utf-8" />
   <style>
-    body { font-family: -apple-system, Roboto, sans-serif; color: #183130; padding: 32px; background: #FFFFFF; }
-    .header { border-bottom: 3px solid #087A71; padding-bottom: 14px; margin-bottom: 20px; }
-    .cong { font-size: 22px; font-weight: 700; color: #087A71; margin: 0 0 4px 0; }
-    .meta { font-size: 14px; color: #536B65; margin: 0; }
-    h2 { font-size: 16px; text-transform: uppercase; letter-spacing: 0.6px; color: #183130; margin: 0 0 12px 0; }
+    body { font-family: -apple-system, Roboto, sans-serif; color: #111111; padding: 32px; background: #FFFFFF; }
+    .header { border-bottom: 3px solid #111111; padding-bottom: 14px; margin-bottom: 20px; }
+    .cong { font-size: 22px; font-weight: 800; color: #111111; margin: 0 0 4px 0; }
+    .meta { font-size: 14px; color: #595959; margin: 0; }
+    h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.8px; color: #595959; margin: 0 0 12px 0; }
     table { width: 100%; border-collapse: collapse; }
-    tr { border-bottom: 1px solid #E4EBE7; }
+    tr { border-bottom: 1px solid #E5E5E5; }
     td { padding: 12px 8px; font-size: 15px; vertical-align: top; }
-    td.role { width: 45%; color: #536B65; font-weight: 500; }
-    td.assignee { width: 55%; color: #183130; font-weight: 600; }
+    td.role { width: 45%; color: #595959; font-weight: 500; }
+    td.assignee { width: 55%; color: #111111; font-weight: 700; }
   </style>
 </head>
 <body>
@@ -71,11 +92,12 @@ export async function captureViewAsPng(
   if (!viewRef.current) {
     throw new Error('Preview canvas is not ready yet.');
   }
-  return captureRef(viewRef as Parameters<typeof captureRef>[0], {
+  const rawUri = await captureRef(viewRef as Parameters<typeof captureRef>[0], {
     format: 'png',
     quality: 1,
     result: 'tmpfile',
   });
+  return ensureShareableCacheUri(rawUri, 'png');
 }
 
 export async function exportTechnicalSchedulePdf(
@@ -83,7 +105,7 @@ export async function exportTechnicalSchedulePdf(
 ): Promise<string> {
   const html = buildTechnicalScheduleHtml(model);
   const { uri } = await Print.printToFileAsync({ html });
-  return uri;
+  return ensureShareableCacheUri(uri, 'pdf');
 }
 
 export async function shareLocalFile(
@@ -93,7 +115,12 @@ export async function shareLocalFile(
 ): Promise<'shared' | 'unavailable'> {
   const available = await Sharing.isAvailableAsync();
   if (!available) return 'unavailable';
-  await Sharing.shareAsync(fileUri, { mimeType, dialogTitle });
+  const ext =
+    mimeType === 'image/png' ? 'png' : mimeType === 'application/pdf' ? 'pdf' : 'json';
+  const safeUri = fileUri.startsWith(Paths.cache.uri)
+    ? fileUri
+    : ensureShareableCacheUri(fileUri, ext);
+  await Sharing.shareAsync(safeUri, { mimeType, dialogTitle });
   return 'shared';
 }
 

@@ -55,6 +55,22 @@ export interface PublisherDraft {
   readonly notes?: string | null;
 }
 
+export const SISTER_ALLOWED_STANDINGS: readonly PublisherStanding[] = [
+  'unbaptized',
+  'baptized',
+];
+
+export function allowedStandingsForGender(
+  gender: PublisherGender,
+): readonly (typeof PUBLISHER_STANDINGS)[number][] {
+  if (gender === 'sister') {
+    return PUBLISHER_STANDINGS.filter((item) =>
+      SISTER_ALLOWED_STANDINGS.includes(item.key),
+    );
+  }
+  return PUBLISHER_STANDINGS;
+}
+
 export function isPublisherScope(value: unknown): value is PublisherScope {
   return PUBLISHER_SCOPES.some((item) => item.key === value);
 }
@@ -108,15 +124,23 @@ export function validatePublisherDraft(draft: PublisherDraft): {
   if (displayName.length > 80) {
     throw new Error('Publisher name must be 80 characters or fewer.');
   }
+  const gender: PublisherGender = draft.gender === 'sister' ? 'sister' : 'brother';
   const standing = draft.standing ?? null;
   if (standing !== null && !isPublisherStanding(standing)) {
     throw new Error('Invalid publisher standing.');
+  }
+  if (
+    gender === 'sister' &&
+    standing !== null &&
+    !SISTER_ALLOWED_STANDINGS.includes(standing)
+  ) {
+    throw new Error('Sisters can only be Unbaptized or Baptized.');
   }
   return {
     scope: draft.scope,
     displayName,
     normalizedName: normalizeName(displayName),
-    gender: draft.gender === 'sister' ? 'sister' : 'brother',
+    gender,
     standing,
     capabilities: draft.capabilities ?? {},
     isActive: draft.isActive ?? true,

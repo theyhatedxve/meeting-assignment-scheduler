@@ -1,16 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Download } from 'lucide-react-native';
 import { AppButton } from '../../components/common/AppButton';
 import { AppCard } from '../../components/common/AppCard';
 import { AppScreen } from '../../components/common/AppScreen';
-import { StagePublisherPickerModal } from '../../components/common/StagePublisherPickerModal';
 import { WeekNavigationCard } from '../../components/common/WeekNavigationCard';
 import {
   MidweekHeaderCard,
   type MidweekHeaderPickerField,
 } from '../../components/midweek/MidweekHeaderCard';
-import { MidweekPartEditorModal } from '../../components/midweek/MidweekPartEditorModal';
+import { MidweekModals } from '../../components/midweek/MidweekModals';
 import { MidweekSectionCard } from '../../components/midweek/MidweekSectionCard';
 import { SPACING } from '../../constants/theme';
 import { loadCongregationSettings } from '../../data/repositories/congregationRepo';
@@ -32,6 +32,7 @@ import {
   type MidweekSection,
 } from '../../domain/midweek/types';
 import type { Publisher } from '../../domain/publishers/types';
+import { fetchWolMidweekProgram } from '../../services/wolImportService';
 import { useAppRefresh } from '../../state/AppRefreshContext';
 import { useAppTheme } from '../../state/ThemeContext';
 
@@ -51,6 +52,7 @@ export default function MidweekScreen() {
   const [partPickRole, setPartPickRole] = useState<'primary' | 'assistant' | null>(null);
   const [headerPickField, setHeaderPickField] = useState<MidweekHeaderPickerField | null>(null);
   const [saving, setSaving] = useState(false);
+  const [fetchingWol, setFetchingWol] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
 
   const publisherById = useMemo(
@@ -96,6 +98,31 @@ export default function MidweekScreen() {
       return false;
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleFetchWol = async () => {
+    if (!meeting) return;
+    setFetchingWol(true);
+    setStatus(null);
+    try {
+      const parsed = await fetchWolMidweekProgram(meeting.meetingDate, enableAux);
+      setMeeting({
+        ...meeting,
+        weeklyBibleReading: parsed.weeklyBibleReading,
+        openingSong: parsed.openingSong,
+        middleSong: parsed.middleSong,
+        closingSong: parsed.closingSong,
+        parts: parsed.parts,
+      });
+      setStatus('Imported Midweek program from WOL. Tap Save to keep it.');
+    } catch (err) {
+      Alert.alert(
+        'WOL Import Failed',
+        err instanceof Error ? err.message : 'Could not fetch WOL Midweek program.',
+      );
+    } finally {
+      setFetchingWol(false);
     }
   };
 
@@ -147,6 +174,14 @@ export default function MidweekScreen() {
         showHallToggle={enableAux}
         hall={hall}
         onChangeHall={setHall}
+      />
+
+      <AppButton
+        label="Extract Midweek Program from WOL"
+        variant="secondary"
+        icon={<Download size={16} color={palette.text} strokeWidth={2} />}
+        onPress={handleFetchWol}
+        loading={fetchingWol}
       />
 
       {meeting.specialEvent === 'assembly' ? (
@@ -206,64 +241,19 @@ export default function MidweekScreen() {
 
       {status ? <Text style={[styles.status, { color: palette.success }]}>{status}</Text> : null}
 
-      <MidweekPartEditorModal
-        visible={editingPart !== null && partPickRole === null}
-        part={editingPart}
-        publisherById={publisherById}
-        onPickPublisher={setPartPickRole}
-        onSave={(updated) =>
-          setMeeting({
-            ...meeting,
-            parts: meeting.parts.map((p) => (p.id === updated.id ? updated : p)),
-          })
-        }
-        onDelete={(id) =>
-          setMeeting({ ...meeting, parts: meeting.parts.filter((p) => p.id !== id) })
-        }
-        onClose={() => setEditingPartId(null)}
-      />
-
-      <StagePublisherPickerModal
-        visible={headerPickField !== null || partPickRole !== null}
-        title={partPickRole ? 'Select Publisher for Part' : 'Select Publisher'}
-        meetingDate={meeting.meetingDate}
-        currentSource="midweek"
-        selectedPublisherId={
-          partPickRole && editingPart
-            ? partPickRole === 'primary'
-              ? editingPart.primaryPublisherId
-              : editingPart.assistantPublisherId
-            : headerPickField === 'chairman'
-              ? meeting.chairmanPublisherId
-              : headerPickField === 'auxCounselor'
-                ? meeting.auxCounselorPublisherId
-                : headerPickField === 'openingPrayer'
-                  ? meeting.openingPrayerPublisherId
-                  : meeting.closingPrayerPublisherId
-        }
+      <MidweekModals
+        meeting={meeting}
+        editingPart={editingPart}
+        partPickRole={partPickRole}
+        headerPickField={headerPickField}
         publishers={publishers}
-        lastAssignedById={lastAssigned}
-        otherDayRefs={techRefs}
-        onSelect={(pubId) => {
-          if (partPickRole && editingPart) {
-            const updated: MidweekPart =
-              partPickRole === 'primary'
-                ? { ...editingPart, primaryPublisherId: pubId }
-                : { ...editingPart, assistantPublisherId: pubId };
-            setMeeting({
-              ...meeting,
-              parts: meeting.parts.map((p) => (p.id === updated.id ? updated : p)),
-            });
-            setPartPickRole(null);
-            return;
-          }
-          if (headerPickField === 'chairman') setMeeting({ ...meeting, chairmanPublisherId: pubId });
-          if (headerPickField === 'auxCounselor') setMeeting({ ...meeting, auxCounselorPublisherId: pubId });
-          if (headerPickField === 'openingPrayer') setMeeting({ ...meeting, openingPrayerPublisherId: pubId });
-          if (headerPickField === 'closingPrayer') setMeeting({ ...meeting, closingPrayerPublisherId: pubId });
-          setHeaderPickField(null);
-        }}
-        onClose={() => {
+        publisherById={publisherById}
+        lastAssigned={lastAssigned}
+        techRefs={techRefs}
+        onChangeMeeting={setMeeting}
+        onSetPartPickRole={setPartPickRole}
+        onClosePartEditor={() => setEditingPartId(null)}
+        onClosePicker={() => {
           setHeaderPickField(null);
           setPartPickRole(null);
         }}

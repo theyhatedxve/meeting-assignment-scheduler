@@ -64,7 +64,7 @@ export function isStandingAllowedForSlot(
   standing: PublisherStanding | null | undefined,
   slot: TaskSlot,
 ): boolean {
-  if (!standing) return true;
+  if (!standing) return false;
   return SLOT_ALLOWED_STANDINGS[slot].includes(standing);
 }
 
@@ -137,7 +137,8 @@ export function evaluateTechnicalCandidate(
     .filter((item) => item.day < targetDay)
     .sort((a, b) => b.day - a.day)[0];
 
-  const roleAllowed = isStandingAllowedForSlot(publisher.standing, slot);
+  const isBrother = publisher.gender !== 'sister';
+  const roleAllowed = isBrother && isStandingAllowedForSlot(publisher.standing, slot);
   const slotLabel = TASK_SLOTS.find((item) => item.key === slot)?.label ?? slot;
 
   let nextDay = targetDay;
@@ -155,6 +156,10 @@ export function evaluateTechnicalCandidate(
   let reason: string | null = null;
   if (!publisher.isActive) {
     reason = 'Publisher is inactive.';
+  } else if (!isBrother) {
+    reason = `Only brothers can be assigned to ${slotLabel}.`;
+  } else if (!publisher.standing) {
+    reason = `Set standing in Publishers tab before assigning to ${slotLabel}.`;
   } else if (!roleAllowed) {
     reason = `${publisherStandingLabel(publisher.standing) ?? 'This standing'} cannot be assigned to ${slotLabel}.`;
   } else if (otherSlotInDraft) {

@@ -11,6 +11,10 @@ import {
   publisherStandingLabel,
   type Publisher,
 } from '../../domain/publishers/types';
+import {
+  checkStageRoleEligibility,
+  type StageRoleKey,
+} from '../../domain/roles/roleEligibility';
 import { useAppTheme } from '../../state/ThemeContext';
 import { AppButton } from './AppButton';
 import { AppInput } from './AppInput';
@@ -20,6 +24,7 @@ interface StagePublisherPickerModalProps {
   readonly title: string;
   readonly meetingDate: string;
   readonly currentSource: ConflictSource;
+  readonly roleKey: StageRoleKey;
   readonly selectedPublisherId: string | null;
   readonly publishers: readonly Publisher[];
   readonly lastAssignedById: ReadonlyMap<string, string>;
@@ -33,6 +38,7 @@ export function StagePublisherPickerModal({
   title,
   meetingDate,
   currentSource,
+  roleKey,
   selectedPublisherId,
   publishers,
   lastAssignedById,
@@ -50,6 +56,7 @@ export function StagePublisherPickerModal({
       .filter((p) => !q || p.displayName.toLowerCase().includes(q))
       .map((pub) => ({
         pub,
+        roleCheck: checkStageRoleEligibility(pub, roleKey),
         lastDate: lastAssignedById.get(pub.id) ?? null,
         conflicts: findSameDayConflicts(
           pub.displayName,
@@ -59,6 +66,12 @@ export function StagePublisherPickerModal({
         ),
       }))
       .sort((a, b) => {
+        if (a.roleCheck.eligible !== b.roleCheck.eligible) {
+          return a.roleCheck.eligible ? -1 : 1;
+        }
+        if (a.roleCheck.preferred !== b.roleCheck.preferred) {
+          return a.roleCheck.preferred ? -1 : 1;
+        }
         if (a.lastDate !== b.lastDate) {
           if (!a.lastDate) return -1;
           if (!b.lastDate) return 1;
@@ -66,9 +79,14 @@ export function StagePublisherPickerModal({
         }
         return a.pub.displayName.localeCompare(b.pub.displayName);
       });
-  }, [currentSource, lastAssignedById, meetingDate, otherDayRefs, publishers, query]);
+  }, [currentSource, lastAssignedById, meetingDate, otherDayRefs, publishers, query, roleKey]);
 
-  const handleChoose = (pub: Publisher, conflicts: readonly { message: string }[]) => {
+  const handleChoose = (
+    pub: Publisher,
+    eligible: boolean,
+    conflicts: readonly { message: string }[],
+  ) => {
+    if (!eligible) return;
     if (conflicts.length > 0) {
       const details = conflicts.map((c) => `• ${c.message}`).join('\n');
       Alert.alert(
@@ -113,15 +131,16 @@ export function StagePublisherPickerModal({
                 No active publishers in this list. Add or import them in the Publishers tab.
               </Text>
             ) : (
-              items.map(({ pub, lastDate, conflicts }) => {
+              items.map(({ pub, roleCheck, lastDate, conflicts }) => {
                 const selected = pub.id === selectedPublisherId;
                 const standing = publisherStandingLabel(pub.standing);
                 return (
                   <Pressable
                     key={pub.id}
                     accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    onPress={() => handleChoose(pub, conflicts)}
+                    accessibilityState={{ selected, disabled: !roleCheck.eligible }}
+                    disabled={!roleCheck.eligible}
+                    onPress={() => handleChoose(pub, roleCheck.eligible, conflicts)}
                     style={({ pressed }) => [
                       styles.row,
                       {
@@ -131,6 +150,7 @@ export function StagePublisherPickerModal({
                             ? palette.pressed
                             : palette.bg,
                         borderColor: selected ? palette.accent : palette.divider,
+                        opacity: roleCheck.eligible ? 1 : 0.5,
                       },
                     ]}
                   >
@@ -138,6 +158,13 @@ export function StagePublisherPickerModal({
                       <Text style={[styles.name, { color: palette.text }]}>
                         {pub.displayName}
                       </Text>
+                      {roleCheck.preferred && roleCheck.eligible ? (
+                        <View style={[styles.pill, { backgroundColor: palette.accentSoft }]}>
+                          <Text style={[styles.pillText, { color: palette.accent }]}>
+                            Preferred
+                          </Text>
+                        </View>
+                      ) : null}
                       {selected ? (
                         <Check size={18} color={palette.accent} strokeWidth={2.5} />
                       ) : null}
@@ -145,19 +172,18 @@ export function StagePublisherPickerModal({
                     <Text style={[styles.meta, { color: palette.textMuted }]}>
                       {[
                         pub.gender === 'sister' ? 'Sister' : 'Brother',
-                        standing,
+                        standing ?? 'No standing set',
                         lastDate ? `Last: ${lastDate}` : 'Not yet assigned',
-                      ]
-                        .filter(Boolean)
-                        .join('  •  ')}
+                      ].join('  •  ')}
                     </Text>
-                    {conflicts.length > 0 ? (
+                    {roleCheck.reason ? (
+                      <Text style={[styles.reason, { color: palette.error }]}>
+                        {roleCheck.reason}
+                      </Text>
+                    ) : null}
+                    {roleCheck.eligible && conflicts.length > 0 ? (
                       <View style={styles.warnRow}>
-                        <AlertTriangle
-                          size={14}
-                          color={palette.warningText}
-                          strokeWidth={2}
-                        />
+                        <AlertTriangle size={14} color={palette.warningText} strokeWidth={2} />
                         <Text style={[styles.warnText, { color: palette.warningText }]}>
                           {conflicts[0]?.message}
                         </Text>
@@ -225,9 +251,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: SPACING.sm,
   },
   name: { fontSize: 15, fontWeight: '600', flex: 1 },
+  pill: { paddingHorizontal: SPACING.sm, paddingVertical: 2, borderRadius: RADII.pill },
+  pillText: { fontSize: 11, fontWeight: '700' },
   meta: { fontSize: 12, fontVariant: ['tabular-nums'] },
+  reason: { fontSize: 12, lineHeight: 16 },
   warnRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
   warnText: { fontSize: 12, flex: 1, fontWeight: '500' },
   footer: {

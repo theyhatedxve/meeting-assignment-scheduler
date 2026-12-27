@@ -66,7 +66,7 @@ export default function RootLayout() {
   if (!ready) {
     return (
       <View style={styles.loading}>
-        <ActivityIndicator size="large" color="#087A71" />
+        <ActivityIndicator size="large" color="#111111" />
       </View>
     );
   }
@@ -87,6 +87,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F4F7F6',
+    backgroundColor: '#F6F6F6',
   },
 });

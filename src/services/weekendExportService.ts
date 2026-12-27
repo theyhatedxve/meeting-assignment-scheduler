@@ -47,14 +47,14 @@ export async function exportWeekendSchedulePdf(
 <head>
   <meta charset="utf-8" />
   <style>
-    body { font-family: -apple-system, Roboto, sans-serif; color: #183130; padding: 32px; background: #FFF; }
-    .head { border-bottom: 3px solid #087A71; padding-bottom: 12px; margin-bottom: 20px; }
-    h1 { color: #087A71; font-size: 22px; margin: 0 0 4px 0; }
-    .sub { color: #536B65; font-size: 14px; margin: 0; }
+    body { font-family: -apple-system, Roboto, sans-serif; color: #111111; padding: 32px; background: #FFF; }
+    .head { border-bottom: 3px solid #111111; padding-bottom: 12px; margin-bottom: 20px; }
+    h1 { color: #111111; font-size: 22px; margin: 0 0 4px 0; }
+    .sub { color: #595959; font-size: 14px; margin: 0; }
     table { width: 100%; border-collapse: collapse; }
-    tr { border-bottom: 1px solid #E4EBE7; }
+    tr { border-bottom: 1px solid #E5E5E5; }
     td { padding: 11px 6px; font-size: 14px; }
-    td.k { width: 42%; color: #536B65; font-weight: 500; }
+    td.k { width: 42%; color: #595959; font-weight: 500; }
     td.v { width: 58%; font-weight: 600; }
   </style>
 </head>

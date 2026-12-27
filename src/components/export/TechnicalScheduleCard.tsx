@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
   meta: {
     fontSize: 13,
     fontWeight: '500',
-    color: '#D4EFEA',
+    color: '#D4D4D4',
     fontVariant: ['tabular-nums'],
   },
   body: {

@@ -50,7 +50,7 @@ export function MidweekPartEditorModal({
         : 'Speaker';
 
   const assistantLabel = part.title.toLowerCase().includes('bible study')
-    ? 'Reader'
+    ? 'Paragraph Reader'
     : 'Assistant (optional)';
 
   const primaryName = part.primaryPublisherId

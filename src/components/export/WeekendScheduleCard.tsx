@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   congregation: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3, color: '#FFFFFF' },
-  meta: { fontSize: 13, fontWeight: '500', color: '#D4EFEA', fontVariant: ['tabular-nums'] },
+  meta: { fontSize: 13, fontWeight: '500', color: '#D4D4D4', fontVariant: ['tabular-nums'] },
   body: { padding: SPACING.xl },
   specialBanner: {
     fontSize: 15,

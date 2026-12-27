@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { RADII, SPACING } from '../../constants/theme';
 import {
-  PUBLISHER_STANDINGS,
+  allowedStandingsForGender,
+  SISTER_ALLOWED_STANDINGS,
   type Publisher,
   type PublisherDraft,
   type PublisherGender,
@@ -97,7 +98,16 @@ export function PublisherFormModal({
                 <SegmentedControl
                   options={GENDER_OPTIONS}
                   value={gender}
-                  onChange={setGender}
+                  onChange={(nextGender) => {
+                    setGender(nextGender);
+                    if (
+                      nextGender === 'sister' &&
+                      standing !== null &&
+                      !SISTER_ALLOWED_STANDINGS.includes(standing)
+                    ) {
+                      setStanding(null);
+                    }
+                  }}
                 />
               </View>
             ) : null}
@@ -119,7 +129,9 @@ export function PublisherFormModal({
                 >
                   <Text style={[styles.chipText, { color: palette.text }]}>None</Text>
                 </Pressable>
-                {PUBLISHER_STANDINGS.map((item) => {
+                {allowedStandingsForGender(
+                  scope === 'technical' ? 'brother' : gender,
+                ).map((item) => {
                   const selected = standing === item.key;
                   return (
                     <Pressable

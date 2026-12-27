@@ -81,15 +81,15 @@ export async function exportMidweekS140Pdf(
 <head>
   <meta charset="utf-8" />
   <style>
-    body { font-family: -apple-system, Roboto, sans-serif; color: #183130; padding: 24px; background: #FFF; }
-    h1 { color: #087A71; font-size: 20px; margin: 0 0 4px 0; }
-    .sub { color: #536B65; font-size: 13px; margin: 0 0 18px 0; }
-    .week { border: 1px solid #D5E2DE; border-radius: 8px; padding: 14px; margin-bottom: 16px; page-break-inside: avoid; }
-    .week-head { background: #E1F3F1; color: #183130; padding: 8px 10px; border-radius: 6px; font-size: 14px; margin-bottom: 10px; }
-    .meta-grid { display: flex; flex-wrap: wrap; gap: 10px 20px; font-size: 12px; color: #536B65; margin-bottom: 10px; }
-    .sec-title { font-size: 12px; font-weight: 700; text-transform: uppercase; color: #087A71; margin: 10px 0 4px 0; }
+    body { font-family: -apple-system, Roboto, sans-serif; color: #111111; padding: 24px; background: #FFF; }
+    h1 { color: #111111; font-size: 20px; margin: 0 0 4px 0; }
+    .sub { color: #595959; font-size: 13px; margin: 0 0 18px 0; }
+    .week { border: 1px solid #D4D4D4; border-radius: 8px; padding: 14px; margin-bottom: 16px; page-break-inside: avoid; }
+    .week-head { background: #F0F0F0; color: #111111; padding: 8px 10px; border-radius: 6px; font-size: 14px; margin-bottom: 10px; }
+    .meta-grid { display: flex; flex-wrap: wrap; gap: 10px 20px; font-size: 12px; color: #595959; margin-bottom: 10px; }
+    .sec-title { font-size: 12px; font-weight: 700; text-transform: uppercase; color: #111111; margin: 10px 0 4px 0; }
     table { width: 100%; border-collapse: collapse; }
-    tr { border-bottom: 1px solid #EDF3F1; }
+    tr { border-bottom: 1px solid #EAEAEA; }
     td { padding: 5px 4px; font-size: 13px; }
     td.part { width: 58%; }
     td.who { width: 42%; font-weight: 600; }
@@ -131,12 +131,12 @@ export async function exportS89SlipsPdf(
 <head>
   <meta charset="utf-8" />
   <style>
-    body { font-family: -apple-system, Roboto, sans-serif; color: #183130; padding: 18px; background: #FFF; }
+    body { font-family: -apple-system, Roboto, sans-serif; color: #111111; padding: 18px; background: #FFF; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .slip { border: 2px solid #087A71; border-radius: 10px; padding: 14px; page-break-inside: avoid; }
-    .kicker { font-size: 9px; font-weight: 700; color: #536B65; text-align: center; }
-    .title { font-size: 14px; font-weight: 700; color: #087A71; text-align: center; margin-bottom: 4px; }
-    .cong { font-size: 11px; color: #536B65; text-align: center; margin-bottom: 8px; }
+    .slip { border: 2px solid #111111; border-radius: 10px; padding: 14px; page-break-inside: avoid; }
+    .kicker { font-size: 9px; font-weight: 700; color: #595959; text-align: center; }
+    .title { font-size: 14px; font-weight: 800; color: #111111; text-align: center; margin-bottom: 4px; }
+    .cong { font-size: 11px; color: #595959; text-align: center; margin-bottom: 8px; }
     p { font-size: 12px; margin: 4px 0; }
   </style>
 </head>
