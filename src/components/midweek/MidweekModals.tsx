@@ -74,12 +74,6 @@ export function MidweekModals({
             parts: meeting.parts.map((p) => (p.id === updated.id ? updated : p)),
           })
         }
-        onDelete={(id) =>
-          onChangeMeeting({
-            ...meeting,
-            parts: meeting.parts.filter((p) => p.id !== id),
-          })
-        }
         onClose={onClosePartEditor}
       />
 

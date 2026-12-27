@@ -13,7 +13,6 @@ interface MidweekPartEditorModalProps {
   readonly publisherById: ReadonlyMap<string, Publisher>;
   readonly onPickPublisher: (role: 'primary' | 'assistant') => void;
   readonly onSave: (updated: MidweekPart) => void;
-  readonly onDelete: (partId: string) => void;
   readonly onClose: () => void;
 }
 
@@ -23,7 +22,6 @@ export function MidweekPartEditorModal({
   publisherById,
   onPickPublisher,
   onSave,
-  onDelete,
   onClose,
 }: MidweekPartEditorModalProps) {
   const { palette } = useAppTheme();
@@ -42,16 +40,19 @@ export function MidweekPartEditorModal({
 
   if (!part) return null;
 
-  const primaryLabel =
-    part.section === 'ministry' || part.isStudentPart
-      ? 'Student'
-      : part.title.toLowerCase().includes('bible study')
-        ? 'Conductor'
-        : 'Speaker';
+  const isBibleReading =
+    part.section === 'treasures' &&
+    (part.isStudentPart || /bible reading|pagbasa ha biblia/i.test(part.title));
+  const supportsStudyPoint = part.section === 'ministry' || isBibleReading;
+  const isCbs = /bible study|pag-aram ha biblia/i.test(part.title);
 
-  const assistantLabel = part.title.toLowerCase().includes('bible study')
-    ? 'Paragraph Reader'
-    : 'Assistant (optional)';
+  const primaryLabel = supportsStudyPoint
+    ? 'Student'
+    : isCbs
+      ? 'Conductor'
+      : 'Speaker';
+
+  const assistantLabel = isCbs ? 'Paragraph Reader' : 'Assistant (optional)';
 
   const primaryName = part.primaryPublisherId
     ? publisherById.get(part.primaryPublisherId)?.displayName ?? 'Unknown'
@@ -66,8 +67,8 @@ export function MidweekPartEditorModal({
       ...part,
       title: title.trim() || 'Untitled Part',
       durationMinutes: mins,
-      studyPoint: studyPoint.trim() || null,
-      isStudentPart: isStudent,
+      studyPoint: supportsStudyPoint ? studyPoint.trim() || null : null,
+      isStudentPart: supportsStudyPoint ? isStudent : false,
     });
     onClose();
   };
@@ -80,24 +81,34 @@ export function MidweekPartEditorModal({
             <Text style={[styles.title, { color: palette.text }]}>Edit Meeting Part</Text>
 
             <AppInput label="Part Title" value={title} onChangeText={setTitle} />
-            <View style={styles.twoCol}>
-              <View style={styles.half}>
-                <AppInput
-                  label="Minutes"
-                  value={duration}
-                  onChangeText={setDuration}
-                  keyboardType="number-pad"
-                />
+
+            {supportsStudyPoint ? (
+              <View style={styles.twoCol}>
+                <View style={styles.half}>
+                  <AppInput
+                    label="Minutes"
+                    value={duration}
+                    onChangeText={setDuration}
+                    keyboardType="number-pad"
+                  />
+                </View>
+                <View style={styles.half}>
+                  <AppInput
+                    label="Study Point (optional)"
+                    value={studyPoint}
+                    onChangeText={setStudyPoint}
+                    placeholder="e.g. lmd lesson 3"
+                  />
+                </View>
               </View>
-              <View style={styles.half}>
-                <AppInput
-                  label="Study Point (optional)"
-                  value={studyPoint}
-                  onChangeText={setStudyPoint}
-                  placeholder="e.g. lmd lesson 3"
-                />
-              </View>
-            </View>
+            ) : (
+              <AppInput
+                label="Minutes"
+                value={duration}
+                onChangeText={setDuration}
+                keyboardType="number-pad"
+              />
+            )}
 
             <Pressable
               onPress={() => onPickPublisher('primary')}
@@ -111,38 +122,39 @@ export function MidweekPartEditorModal({
               </Text>
             </Pressable>
 
-            <Pressable
-              onPress={() => onPickPublisher('assistant')}
-              style={[styles.pickerBox, { borderColor: palette.border, backgroundColor: palette.bg }]}
-            >
-              <Text style={[styles.pickerLabel, { color: palette.textMuted }]}>
-                {assistantLabel}
-              </Text>
-              <Text style={[styles.pickerValue, { color: palette.text }]}>
-                {assistantName}
-              </Text>
-            </Pressable>
-
-            <View style={[styles.switchRow, { borderColor: palette.divider }]}>
-              <View style={styles.switchCopy}>
-                <Text style={[styles.pickerValue, { color: palette.text }]}>
-                  Generate S-89 Slip
-                </Text>
+            {part.section === 'ministry' || isCbs ? (
+              <Pressable
+                onPress={() => onPickPublisher('assistant')}
+                style={[styles.pickerBox, { borderColor: palette.border, backgroundColor: palette.bg }]}
+              >
                 <Text style={[styles.pickerLabel, { color: palette.textMuted }]}>
-                  Include this part in S-89 Student Assignment Slips.
+                  {assistantLabel}
                 </Text>
+                <Text style={[styles.pickerValue, { color: palette.text }]}>
+                  {assistantName}
+                </Text>
+              </Pressable>
+            ) : null}
+
+            {supportsStudyPoint ? (
+              <View style={[styles.switchRow, { borderColor: palette.divider }]}>
+                <View style={styles.switchCopy}>
+                  <Text style={[styles.pickerValue, { color: palette.text }]}>
+                    Generate S-89 Slip
+                  </Text>
+                  <Text style={[styles.pickerLabel, { color: palette.textMuted }]}>
+                    Include this part in S-89 Student Assignment Slips.
+                  </Text>
+                </View>
+                <Switch value={isStudent} onValueChange={setIsStudent} />
               </View>
-              <Switch value={isStudent} onValueChange={setIsStudent} />
-            </View>
+            ) : null}
 
             <View style={styles.actions}>
               <AppButton
-                label="Delete"
-                variant="danger"
-                onPress={() => {
-                  onDelete(part.id);
-                  onClose();
-                }}
+                label="Cancel"
+                variant="secondary"
+                onPress={onClose}
                 style={styles.btn}
               />
               <AppButton

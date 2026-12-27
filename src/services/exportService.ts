@@ -27,21 +27,6 @@ function normalizeFileUri(uri: string): string {
   return `file://${uri}`;
 }
 
-/**
- * Copies any generated temp file into Paths.cache so Android FileProvider
- * is guaranteed read permission when opening ExpoSharing.shareAsync.
- */
-function ensureShareableCacheUri(rawUri: string, extension: 'png' | 'pdf' | 'json'): string {
-  const normalized = normalizeFileUri(rawUri);
-  const target = new File(Paths.cache, `share-${Date.now()}.${extension}`);
-  if (target.exists) {
-    target.delete();
-  }
-  const source = new File(normalized);
-  source.copy(target);
-  return target.uri;
-}
-
 export function buildTechnicalScheduleHtml(model: TechnicalExportModel): string {
   const title = model.congregationName || 'Congregation Schedule';
   const typeLabel =
@@ -92,12 +77,17 @@ export async function captureViewAsPng(
   if (!viewRef.current) {
     throw new Error('Preview canvas is not ready yet.');
   }
-  const rawUri = await captureRef(viewRef as Parameters<typeof captureRef>[0], {
+  const base64 = await captureRef(viewRef as Parameters<typeof captureRef>[0], {
     format: 'png',
     quality: 1,
-    result: 'tmpfile',
+    result: 'base64',
   });
-  return ensureShareableCacheUri(rawUri, 'png');
+  const target = new File(Paths.cache, `schedule-${Date.now()}.png`);
+  if (target.exists) {
+    target.delete();
+  }
+  target.write(base64, { encoding: 'base64' });
+  return target.uri;
 }
 
 export async function exportTechnicalSchedulePdf(
@@ -105,7 +95,7 @@ export async function exportTechnicalSchedulePdf(
 ): Promise<string> {
   const html = buildTechnicalScheduleHtml(model);
   const { uri } = await Print.printToFileAsync({ html });
-  return ensureShareableCacheUri(uri, 'pdf');
+  return normalizeFileUri(uri);
 }
 
 export async function shareLocalFile(
@@ -115,12 +105,7 @@ export async function shareLocalFile(
 ): Promise<'shared' | 'unavailable'> {
   const available = await Sharing.isAvailableAsync();
   if (!available) return 'unavailable';
-  const ext =
-    mimeType === 'image/png' ? 'png' : mimeType === 'application/pdf' ? 'pdf' : 'json';
-  const safeUri = fileUri.startsWith(Paths.cache.uri)
-    ? fileUri
-    : ensureShareableCacheUri(fileUri, ext);
-  await Sharing.shareAsync(safeUri, { mimeType, dialogTitle });
+  await Sharing.shareAsync(normalizeFileUri(fileUri), { mimeType, dialogTitle });
   return 'shared';
 }
 
