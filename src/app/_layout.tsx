@@ -28,6 +28,14 @@ function RootNavigator() {
           options={{ title: 'Technical Schedule Preview' }}
         />
         <Stack.Screen
+          name="preview/midweek"
+          options={{ title: 'Midweek S-140 & S-89 Export' }}
+        />
+        <Stack.Screen
+          name="preview/weekend"
+          options={{ title: 'Weekend Schedule Preview' }}
+        />
+        <Stack.Screen
           name="import/publishers"
           options={{ title: 'Import Publishers' }}
         />

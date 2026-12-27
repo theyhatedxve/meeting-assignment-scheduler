@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { AppButton } from '../../components/common/AppButton';
 import { AppCard } from '../../components/common/AppCard';
 import { AppInput } from '../../components/common/AppInput';
 import { AppScreen } from '../../components/common/AppScreen';
 import { SegmentedControl } from '../../components/common/SegmentedControl';
+import { BackupSettingsCard } from '../../components/settings/BackupSettingsCard';
 import { RADII, SPACING, type ThemeMode } from '../../constants/theme';
 import {
   loadCongregationSettings,
@@ -43,15 +44,18 @@ export default function SettingsScreen() {
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
 
+  const reloadSettings = useCallback(async () => {
+    const s = await loadCongregationSettings();
+    setCongName(s.congregationName);
+    setMidweekDay(s.midweekDay);
+    setWeekendDay(s.weekendDay);
+    setEnableAux(s.enableAuxClass);
+    setMode(s.themeMode);
+  }, [setMode]);
+
   useEffect(() => {
-    (async () => {
-      const s = await loadCongregationSettings();
-      setCongName(s.congregationName);
-      setMidweekDay(s.midweekDay);
-      setWeekendDay(s.weekendDay);
-      setEnableAux(s.enableAuxClass);
-    })();
-  }, []);
+    reloadSettings();
+  }, [reloadSettings]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -190,15 +194,17 @@ export default function SettingsScreen() {
         />
       </AppCard>
 
-      <AppCard>
-        <Text style={[styles.heading, { color: palette.text }]}>
-          Local Backup & Restore
-        </Text>
-        <Text style={[styles.helper, { color: palette.textMuted }]}>
-          Full offline JSON backup & restore will be enabled in Phase 6 once
-          Midweek and Weekend schedulers are complete.
-        </Text>
-      </AppCard>
+      <BackupSettingsCard
+        onDataReplaced={async () => {
+          bumpRevision();
+          await reloadSettings();
+        }}
+        onDataReset={async () => {
+          bumpRevision();
+          await reloadSettings();
+          setStatus('All local data cleared.');
+        }}
+      />
     </AppScreen>
   );
 }

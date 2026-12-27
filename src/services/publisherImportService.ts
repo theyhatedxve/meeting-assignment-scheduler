@@ -1,5 +1,5 @@
 import * as DocumentPicker from 'expo-document-picker';
-import * as FileSystem from 'expo-file-system';
+import { File } from 'expo-file-system';
 import {
   batchInsertPublishers,
   listPublishersByScope,
@@ -78,9 +78,7 @@ export async function pickAndParsePublishers(
   const existing = await getExistingActiveNormalized(scope);
 
   if (source === 'csv') {
-    const content = await FileSystem.readAsStringAsync(asset.uri, {
-      encoding: FileSystem.EncodingType.UTF8,
-    });
+    const content = await new File(asset.uri).text();
     const candidates = parsePublishersCsv(content, existing);
     return {
       cancelled: false,
@@ -94,9 +92,7 @@ export async function pickAndParsePublishers(
   }
 
   if (source === 'pdf') {
-    const raw = await FileSystem.readAsStringAsync(asset.uri, {
-      encoding: FileSystem.EncodingType.UTF8,
-    });
+    const raw = await new File(asset.uri).text();
     const extracted = extractReadableTextFromPdfBytes(raw);
     const candidates = extractNamesFromRawText(extracted, existing);
     return {
