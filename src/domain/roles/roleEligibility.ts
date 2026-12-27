@@ -40,8 +40,8 @@ const ROLE_RULES: Record<StageRoleKey, RoleRule> = {
   },
   'midweek-prayer': {
     brothersOnly: true,
-    allowedStandings: ['baptized', 'ministerial-servant', 'elder'],
-    requirementLabel: 'Baptized, Ministerial Servant, or Elder brother',
+    allowedStandings: ['ministerial-servant', 'elder'],
+    requirementLabel: 'Ministerial Servant or Elder brother',
   },
   'midweek-treasures': {
     brothersOnly: true,
@@ -76,8 +76,8 @@ const ROLE_RULES: Record<StageRoleKey, RoleRule> = {
   },
   'weekend-prayer': {
     brothersOnly: true,
-    allowedStandings: ['baptized', 'ministerial-servant', 'elder'],
-    requirementLabel: 'Baptized, Ministerial Servant, or Elder brother',
+    allowedStandings: ['ministerial-servant', 'elder'],
+    requirementLabel: 'Ministerial Servant or Elder brother',
   },
   'weekend-speaker': {
     brothersOnly: true,

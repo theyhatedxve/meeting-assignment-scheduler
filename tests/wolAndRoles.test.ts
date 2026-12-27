@@ -66,6 +66,12 @@ test('enforces Midweek role limitations across Treasures, Bible Reading, Ministr
   const unbaptized = pub({ standing: 'unbaptized' });
   const sister = pub({ gender: 'sister', standing: 'baptized' });
 
+  // Opening & Closing Prayer (Midweek & Weekend): MS & Elder brothers only
+  assert.equal(checkStageRoleEligibility(ms, 'midweek-prayer').eligible, true);
+  assert.equal(checkStageRoleEligibility(elder, 'weekend-prayer').eligible, true);
+  assert.equal(checkStageRoleEligibility(baptized, 'midweek-prayer').eligible, false);
+  assert.equal(checkStageRoleEligibility(baptized, 'weekend-prayer').eligible, false);
+
   // Treasures: MS & Elder brothers only
   assert.equal(checkStageRoleEligibility(elder, 'midweek-treasures').eligible, true);
   assert.equal(checkStageRoleEligibility(ms, 'midweek-treasures').eligible, true);
