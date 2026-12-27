@@ -7,6 +7,7 @@ export interface CongregationSettings {
   readonly weekendDay: number;
   readonly enableAuxClass: boolean;
   readonly themeMode: ThemeMode;
+  readonly onboardingCompleted: boolean;
   readonly updatedAt: number;
 }
 
@@ -16,6 +17,7 @@ interface SettingsRow {
   weekend_day: number;
   enable_aux_class: number;
   theme_mode: ThemeMode;
+  onboarding_completed?: number;
   updated_at: number;
 }
 
@@ -26,6 +28,7 @@ function mapRow(row: SettingsRow): CongregationSettings {
     weekendDay: row.weekend_day,
     enableAuxClass: row.enable_aux_class === 1,
     themeMode: row.theme_mode,
+    onboardingCompleted: row.onboarding_completed === 1,
     updatedAt: row.updated_at,
   };
 }
@@ -40,8 +43,8 @@ export async function loadCongregationSettings(): Promise<CongregationSettings> 
   const now = Date.now();
   await db.runAsync(
     `INSERT OR IGNORE INTO congregation_settings
-      (id, congregation_name, midweek_day, weekend_day, enable_aux_class, theme_mode, updated_at)
-     VALUES (1, '', 3, 7, 0, 'system', ?)`,
+      (id, congregation_name, midweek_day, weekend_day, enable_aux_class, theme_mode, onboarding_completed, updated_at)
+     VALUES (1, '', 3, 7, 0, 'system', 0, ?)`,
     [now],
   );
   return {
@@ -50,6 +53,7 @@ export async function loadCongregationSettings(): Promise<CongregationSettings> 
     weekendDay: 7,
     enableAuxClass: false,
     themeMode: 'system',
+    onboardingCompleted: false,
     updatedAt: now,
   };
 }
@@ -64,6 +68,7 @@ export async function saveCongregationSettings(
     weekendDay: patch.weekendDay ?? current.weekendDay,
     enableAuxClass: patch.enableAuxClass ?? current.enableAuxClass,
     themeMode: patch.themeMode ?? current.themeMode,
+    onboardingCompleted: patch.onboardingCompleted ?? current.onboardingCompleted,
     updatedAt: Date.now(),
   };
 
@@ -71,7 +76,7 @@ export async function saveCongregationSettings(
   await db.runAsync(
     `UPDATE congregation_settings
        SET congregation_name = ?, midweek_day = ?, weekend_day = ?,
-           enable_aux_class = ?, theme_mode = ?, updated_at = ?
+           enable_aux_class = ?, theme_mode = ?, onboarding_completed = ?, updated_at = ?
      WHERE id = 1`,
     [
       next.congregationName,
@@ -79,6 +84,7 @@ export async function saveCongregationSettings(
       next.weekendDay,
       next.enableAuxClass ? 1 : 0,
       next.themeMode,
+      next.onboardingCompleted ? 1 : 0,
       next.updatedAt,
     ],
   );

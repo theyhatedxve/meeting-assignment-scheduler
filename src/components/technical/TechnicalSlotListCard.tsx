@@ -4,9 +4,9 @@ import {
   Check,
   Laptop,
   Mic,
+  RefreshCw,
   RotateCcw,
   SlidersHorizontal,
-  Sparkles,
   Timer,
   Volume2,
 } from 'lucide-react-native';
@@ -89,7 +89,7 @@ export function TechnicalSlotListCard({
                 },
               ]}
             >
-              <Sparkles size={14} color={palette.accent} strokeWidth={2} />
+              <RefreshCw size={14} color={palette.accent} strokeWidth={2} />
               <Text style={[styles.chipText, { color: palette.text }]}>
                 Auto-Fill
               </Text>
