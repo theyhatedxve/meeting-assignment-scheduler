@@ -210,7 +210,7 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 22, fontWeight: '700' },
+  title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.5, paddingTop: 4 },
   heading: { fontSize: 16, fontWeight: '600' },
   field: { gap: SPACING.xs },
   label: { fontSize: 13, fontWeight: '600' },

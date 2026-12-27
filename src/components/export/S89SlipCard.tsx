@@ -5,7 +5,7 @@ import { formatReadableDate } from '../../domain/common/dates';
 import type { S89SlipData } from '../../domain/midweek/types';
 
 /**
- * Light-surface S-89 Student Assignment Slip card for preview & PNG capture.
+ * Editorial light-surface S-89 Student Assignment Slip card for PNG capture.
  */
 export function S89SlipCard({
   slip,
@@ -17,45 +17,46 @@ export function S89SlipCard({
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        <Text style={styles.kicker}>OUR CHRISTIAN LIFE AND MINISTRY MEETING</Text>
-        <Text style={styles.title}>ASSIGNMENT SLIP (S-89)</Text>
-        {congregationName ? (
-          <Text style={styles.cong}>{congregationName}</Text>
+        <Text style={styles.title}>Assignment Slip (S-89)</Text>
+        <Text style={styles.sub}>
+          {congregationName || 'Our Christian Life and Ministry Meeting'}
+        </Text>
+      </View>
+
+      <View style={styles.body}>
+        <View style={[styles.row, styles.rowBorder]}>
+          <Text style={styles.label}>Student</Text>
+          <Text style={styles.valueStrong}>{slip.studentName}</Text>
+        </View>
+
+        {slip.assistantName ? (
+          <View style={[styles.row, styles.rowBorder]}>
+            <Text style={styles.label}>Assistant</Text>
+            <Text style={styles.value}>{slip.assistantName}</Text>
+          </View>
         ) : null}
-      </View>
 
-      <View style={styles.row}>
-        <Text style={styles.label}>Name:</Text>
-        <Text style={styles.value}>{slip.studentName}</Text>
-      </View>
-
-      {slip.assistantName ? (
-        <View style={styles.row}>
-          <Text style={styles.label}>Assistant:</Text>
-          <Text style={styles.value}>{slip.assistantName}</Text>
+        <View style={[styles.row, styles.rowBorder]}>
+          <Text style={styles.label}>Date</Text>
+          <Text style={styles.value}>{formatReadableDate(slip.meetingDate)}</Text>
         </View>
-      ) : null}
 
-      <View style={styles.row}>
-        <Text style={styles.label}>Date:</Text>
-        <Text style={styles.value}>{formatReadableDate(slip.meetingDate)}</Text>
-      </View>
-
-      <View style={styles.row}>
-        <Text style={styles.label}>Assignment:</Text>
-        <Text style={styles.value}>{slip.partTitle}</Text>
-      </View>
-
-      {slip.studyPoint ? (
-        <View style={styles.row}>
-          <Text style={styles.label}>Study Point:</Text>
-          <Text style={styles.value}>{slip.studyPoint}</Text>
+        <View style={[styles.row, styles.rowBorder]}>
+          <Text style={styles.label}>Part</Text>
+          <Text style={styles.value}>{slip.partTitle}</Text>
         </View>
-      ) : null}
 
-      <View style={styles.row}>
-        <Text style={styles.label}>To be given in:</Text>
-        <Text style={styles.value}>{slip.hallLabel}</Text>
+        {slip.studyPoint ? (
+          <View style={[styles.row, styles.rowBorder]}>
+            <Text style={styles.label}>Study Point</Text>
+            <Text style={styles.value}>{slip.studyPoint}</Text>
+          </View>
+        ) : null}
+
+        <View style={styles.row}>
+          <Text style={styles.label}>Hall</Text>
+          <Text style={styles.value}>{slip.hallLabel}</Text>
+        </View>
       </View>
     </View>
   );
@@ -65,35 +66,42 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: LIGHT_PALETTE.card,
     borderRadius: RADII.card,
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: LIGHT_PALETTE.accent,
-    padding: SPACING.lg,
-    gap: SPACING.sm,
+    overflow: 'hidden',
   },
   header: {
+    backgroundColor: LIGHT_PALETTE.accentSoft,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.md + 2,
     borderBottomWidth: 1,
     borderBottomColor: LIGHT_PALETTE.divider,
-    paddingBottom: SPACING.sm,
-    alignItems: 'center',
     gap: 2,
   },
-  kicker: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.7,
-    color: LIGHT_PALETTE.textMuted,
-    textAlign: 'center',
-  },
   title: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 17,
+    fontWeight: '800',
+    letterSpacing: -0.2,
     color: LIGHT_PALETTE.accent,
   },
-  cong: {
+  sub: {
     fontSize: 12,
+    fontWeight: '500',
     color: LIGHT_PALETTE.textMuted,
   },
-  row: { gap: 2, paddingVertical: 2 },
-  label: { fontSize: 12, fontWeight: '600', color: LIGHT_PALETTE.textMuted },
+  body: {
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.sm,
+  },
+  row: {
+    paddingVertical: SPACING.sm + 2,
+    gap: 2,
+  },
+  rowBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: LIGHT_PALETTE.divider,
+  },
+  label: { fontSize: 11, fontWeight: '600', color: LIGHT_PALETTE.textMuted, textTransform: 'uppercase', letterSpacing: 0.4 },
+  valueStrong: { fontSize: 17, fontWeight: '800', color: LIGHT_PALETTE.text },
   value: { fontSize: 15, fontWeight: '600', color: LIGHT_PALETTE.text },
 });

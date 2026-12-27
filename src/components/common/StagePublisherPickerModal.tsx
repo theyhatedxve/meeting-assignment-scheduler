@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { AlertTriangle, Check } from 'lucide-react-native';
+import { AlertTriangle, Check, Search } from 'lucide-react-native';
 import { RADII, SPACING } from '../../constants/theme';
 import {
   findSameDayConflicts,
@@ -95,6 +95,7 @@ export function StagePublisherPickerModal({
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <View style={[styles.sheet, { backgroundColor: palette.card }]}>
+          <View style={[styles.handle, { backgroundColor: palette.border }]} />
           <View style={styles.header}>
             <Text style={[styles.title, { color: palette.text }]}>{title}</Text>
             <AppInput
@@ -102,6 +103,7 @@ export function StagePublisherPickerModal({
               value={query}
               onChangeText={setQuery}
               placeholder="Type a name..."
+              leftIcon={<Search size={17} color={palette.textMuted} strokeWidth={1.9} />}
             />
           </View>
 
@@ -120,10 +122,14 @@ export function StagePublisherPickerModal({
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
                     onPress={() => handleChoose(pub, conflicts)}
-                    style={[
+                    style={({ pressed }) => [
                       styles.row,
                       {
-                        backgroundColor: selected ? palette.accentSoft : palette.bg,
+                        backgroundColor: selected
+                          ? palette.accentSoft
+                          : pressed
+                            ? palette.pressed
+                            : palette.bg,
                         borderColor: selected ? palette.accent : palette.divider,
                       },
                     ]}
@@ -140,10 +146,10 @@ export function StagePublisherPickerModal({
                       {[
                         pub.gender === 'sister' ? 'Sister' : 'Brother',
                         standing,
-                        lastDate ? `Last assigned: ${lastDate}` : 'Never assigned',
+                        lastDate ? `Last: ${lastDate}` : 'Not yet assigned',
                       ]
                         .filter(Boolean)
-                        .join(' • ')}
+                        .join('  •  ')}
                     </Text>
                     {conflicts.length > 0 ? (
                       <View style={styles.warnRow}>
@@ -189,23 +195,30 @@ export function StagePublisherPickerModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    backgroundColor: 'rgba(0,0,0,0.48)',
     justifyContent: 'flex-end',
   },
   sheet: {
-    borderTopLeftRadius: RADII.card,
-    borderTopRightRadius: RADII.card,
+    borderTopLeftRadius: RADII.card + 4,
+    borderTopRightRadius: RADII.card + 4,
     maxHeight: '88%',
   },
+  handle: {
+    width: 40,
+    height: 4,
+    borderRadius: RADII.pill,
+    alignSelf: 'center',
+    marginTop: 10,
+  },
   header: { padding: SPACING.lg, paddingBottom: SPACING.sm, gap: SPACING.sm },
-  title: { fontSize: 18, fontWeight: '700' },
+  title: { fontSize: 19, fontWeight: '700', letterSpacing: -0.2 },
   list: { paddingHorizontal: SPACING.lg, paddingBottom: SPACING.md, gap: SPACING.sm },
   empty: { fontSize: 14, textAlign: 'center', paddingVertical: SPACING.xl },
   row: {
     borderWidth: 1,
     borderRadius: RADII.control,
     padding: SPACING.md,
-    minHeight: 56,
+    minHeight: 58,
     gap: 4,
   },
   nameRow: {
@@ -214,7 +227,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   name: { fontSize: 15, fontWeight: '600', flex: 1 },
-  meta: { fontSize: 12 },
+  meta: { fontSize: 12, fontVariant: ['tabular-nums'] },
   warnRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
   warnText: { fontSize: 12, flex: 1, fontWeight: '500' },
   footer: {

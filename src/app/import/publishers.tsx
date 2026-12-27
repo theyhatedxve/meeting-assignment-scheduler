@@ -1,7 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { CheckSquare, Square } from 'lucide-react-native';
+import {
+  CheckSquare,
+  FileSpreadsheet,
+  FileText,
+  Image as ImageIcon,
+  Square,
+} from 'lucide-react-native';
 import { AppButton } from '../../components/common/AppButton';
 import { AppCard } from '../../components/common/AppCard';
 import { AppInput } from '../../components/common/AppInput';
@@ -117,7 +123,7 @@ export default function ImportPublishersScreen() {
     <AppScreen>
       <AppCard>
         <Text style={[styles.heading, { color: palette.text }]}>
-          1. Choose Target Publisher List
+          Target Roster
         </Text>
         <SegmentedControl
           options={PUBLISHER_SCOPES}
@@ -128,25 +134,28 @@ export default function ImportPublishersScreen() {
 
       <AppCard>
         <Text style={[styles.heading, { color: palette.text }]}>
-          2. Pick Offline File (CSV, PNG, or PDF)
+          Import from Offline File
         </Text>
         <View style={styles.sourceRow}>
           <AppButton
-            label="Pick CSV"
+            label="CSV"
+            icon={<FileSpreadsheet size={16} color={palette.onAccent} strokeWidth={2} />}
             onPress={() => handlePick('csv')}
             disabled={busy}
             style={styles.sourceBtn}
           />
           <AppButton
-            label="Pick PNG"
+            label="PNG"
             variant="secondary"
+            icon={<ImageIcon size={16} color={palette.text} strokeWidth={2} />}
             onPress={() => handlePick('image')}
             disabled={busy}
             style={styles.sourceBtn}
           />
           <AppButton
-            label="Pick PDF"
+            label="PDF"
             variant="secondary"
+            icon={<FileText size={16} color={palette.text} strokeWidth={2} />}
             onPress={() => handlePick('pdf')}
             disabled={busy}
             style={styles.sourceBtn}
@@ -177,9 +186,14 @@ export default function ImportPublishersScreen() {
 
       {candidates.length > 0 ? (
         <AppCard>
-          <Text style={[styles.heading, { color: palette.text }]}>
-            3. Review ({selectedCount} of {candidates.length} selected)
-          </Text>
+          <View style={styles.reviewHead}>
+            <Text style={[styles.heading, { color: palette.text }]}>
+              Review Names
+            </Text>
+            <Text style={[styles.meta, { color: palette.textMuted }]}>
+              {selectedCount}/{candidates.length} selected
+            </Text>
+          </View>
           {fileName ? (
             <Text style={[styles.meta, { color: palette.textMuted }]}>
               Source: {fileName}
@@ -211,7 +225,11 @@ export default function ImportPublishersScreen() {
                     onChangeText={(text) => renameCandidate(item.id, text)}
                     style={[
                       styles.inlineInput,
-                      { color: palette.text, borderColor: palette.divider },
+                      {
+                        color: palette.text,
+                        borderColor: palette.divider,
+                        backgroundColor: palette.bg,
+                      },
                     ]}
                   />
                   {item.skipReason ? (
@@ -225,7 +243,7 @@ export default function ImportPublishersScreen() {
           </View>
 
           <AppButton
-            label={`Import ${selectedCount} Selected Publisher${selectedCount === 1 ? '' : 's'}`}
+            label={`Import ${selectedCount} Publisher${selectedCount === 1 ? '' : 's'}`}
             onPress={handleCommit}
             disabled={selectedCount === 0}
             loading={busy}
@@ -237,12 +255,17 @@ export default function ImportPublishersScreen() {
 }
 
 const styles = StyleSheet.create({
-  heading: { fontSize: 16, fontWeight: '600' },
+  heading: { fontSize: 16, fontWeight: '700', letterSpacing: -0.2 },
   sourceRow: { flexDirection: 'row', gap: SPACING.sm },
   sourceBtn: { flex: 1 },
   multiline: { minHeight: 84, textAlignVertical: 'top' },
   notice: { fontSize: 13, fontWeight: '500', lineHeight: 18 },
-  meta: { fontSize: 12 },
+  reviewHead: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  meta: { fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] },
   list: { gap: SPACING.sm },
   row: {
     flexDirection: 'row',
@@ -260,9 +283,9 @@ const styles = StyleSheet.create({
   rowBody: { flex: 1, gap: 4 },
   inlineInput: {
     borderWidth: 1,
-    borderRadius: RADII.control - 4,
+    borderRadius: RADII.sm,
     paddingHorizontal: SPACING.sm,
-    paddingVertical: 6,
+    paddingVertical: 8,
     fontSize: 14,
   },
   skipText: { fontSize: 11 },

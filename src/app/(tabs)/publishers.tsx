@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { ChevronRight, Plus, Search, Upload } from 'lucide-react-native';
 import { AppButton } from '../../components/common/AppButton';
 import { AppCard } from '../../components/common/AppCard';
 import { AppInput } from '../../components/common/AppInput';
@@ -22,6 +23,13 @@ import {
 } from '../../domain/publishers/types';
 import { useAppRefresh } from '../../state/AppRefreshContext';
 import { useAppTheme } from '../../state/ThemeContext';
+
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  const first = parts[0]?.[0] ?? '';
+  const second = parts[1]?.[0] ?? '';
+  return (first + second).toUpperCase() || '?';
+}
 
 export default function PublishersScreen() {
   const { palette } = useAppTheme();
@@ -65,7 +73,12 @@ export default function PublishersScreen() {
 
   return (
     <AppScreen>
-      <Text style={[styles.title, { color: palette.text }]}>Publishers</Text>
+      <View style={styles.headerBlock}>
+        <Text style={[styles.title, { color: palette.text }]}>Publishers</Text>
+        <Text style={[styles.subtitle, { color: palette.textMuted }]}>
+          Separate local rosters for Technical, Midweek, and Weekend schedules
+        </Text>
+      </View>
 
       <SegmentedControl
         options={PUBLISHER_SCOPES}
@@ -75,7 +88,8 @@ export default function PublishersScreen() {
 
       <View style={styles.topActions}>
         <AppButton
-          label="+ Add Publisher"
+          label="Add Publisher"
+          icon={<Plus size={17} color={palette.onAccent} strokeWidth={2.2} />}
           onPress={() => {
             setEditing(null);
             setModalOpen(true);
@@ -83,8 +97,9 @@ export default function PublishersScreen() {
           style={styles.actionBtn}
         />
         <AppButton
-          label="Import CSV / PNG / PDF"
+          label="Import List"
           variant="secondary"
+          icon={<Upload size={16} color={palette.text} strokeWidth={2} />}
           onPress={() =>
             router.push({
               pathname: '/import/publishers',
@@ -97,10 +112,11 @@ export default function PublishersScreen() {
 
       <AppCard>
         <AppInput
-          label="Search this list"
+          label="Filter roster"
           value={search}
           onChangeText={setSearch}
-          placeholder="Filter by name..."
+          placeholder="Search by name..."
+          leftIcon={<Search size={17} color={palette.textMuted} strokeWidth={1.9} />}
         />
         <View style={styles.toggleRow}>
           <Text style={[styles.toggleLabel, { color: palette.textMuted }]}>
@@ -111,15 +127,19 @@ export default function PublishersScreen() {
       </AppCard>
 
       <AppCard>
-        <Text style={[styles.count, { color: palette.textMuted }]}>
-          {visiblePublishers.length} publisher
-          {visiblePublishers.length === 1 ? '' : 's'}
-        </Text>
+        <View style={styles.listHeader}>
+          <Text style={[styles.sectionTitle, { color: palette.text }]}>
+            Roster
+          </Text>
+          <Text style={[styles.count, { color: palette.textMuted }]}>
+            {visiblePublishers.length}
+          </Text>
+        </View>
 
         {visiblePublishers.length === 0 ? (
           <Text style={[styles.empty, { color: palette.textMuted }]}>
-            No publishers in this list yet. Add one manually or import a CSV,
-            PNG, or PDF list.
+            No publishers in this roster yet. Add someone manually or import from
+            CSV, PNG, or PDF.
           </Text>
         ) : (
           <View style={styles.list}>
@@ -133,14 +153,39 @@ export default function PublishersScreen() {
                     setEditing(pub);
                     setModalOpen(true);
                   }}
-                  style={[
+                  style={({ pressed }) => [
                     styles.row,
                     idx < visiblePublishers.length - 1 && {
                       borderBottomWidth: 1,
                       borderBottomColor: palette.divider,
                     },
+                    pressed && { backgroundColor: palette.pressed },
                   ]}
                 >
+                  <View
+                    style={[
+                      styles.avatar,
+                      {
+                        backgroundColor: pub.isActive
+                          ? palette.accentSoft
+                          : palette.elevated,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.avatarText,
+                        {
+                          color: pub.isActive
+                            ? palette.accent
+                            : palette.textMuted,
+                        },
+                      ]}
+                    >
+                      {initialsOf(pub.displayName)}
+                    </Text>
+                  </View>
+
                   <View style={styles.rowMain}>
                     <Text style={[styles.name, { color: palette.text }]}>
                       {pub.displayName}
@@ -153,7 +198,8 @@ export default function PublishersScreen() {
                       ) : null}
                       {scope !== 'technical' ? (
                         <Text style={[styles.meta, { color: palette.textMuted }]}>
-                          • {pub.gender === 'sister' ? 'Sister' : 'Brother'}
+                          {standing ? '• ' : ''}
+                          {pub.gender === 'sister' ? 'Sister' : 'Brother'}
                         </Text>
                       ) : null}
                       {!pub.isActive ? (
@@ -175,9 +221,7 @@ export default function PublishersScreen() {
                       ) : null}
                     </View>
                   </View>
-                  <Text style={[styles.editHint, { color: palette.accent }]}>
-                    Edit
-                  </Text>
+                  <ChevronRight size={18} color={palette.textMuted} strokeWidth={1.8} />
                 </Pressable>
               );
             })}
@@ -197,7 +241,9 @@ export default function PublishersScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 22, fontWeight: '700' },
+  headerBlock: { gap: 4, paddingTop: SPACING.xs },
+  title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.5 },
+  subtitle: { fontSize: 13, lineHeight: 18 },
   topActions: { flexDirection: 'row', gap: SPACING.sm },
   actionBtn: { flex: 1 },
   toggleRow: {
@@ -206,17 +252,32 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   toggleLabel: { fontSize: 13, fontWeight: '500' },
-  count: { fontSize: 13, fontWeight: '600' },
+  listHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  sectionTitle: { fontSize: 16, fontWeight: '700', letterSpacing: -0.2 },
+  count: { fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
   empty: { fontSize: 14, lineHeight: 20, paddingVertical: SPACING.md },
-  list: { gap: 2 },
+  list: { marginHorizontal: -SPACING.sm },
   row: {
-    minHeight: 54,
-    paddingVertical: SPACING.sm,
+    minHeight: 60,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.sm + 2,
+    borderRadius: RADII.sm,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: SPACING.sm,
+    gap: SPACING.md,
   },
+  avatar: {
+    width: 38,
+    height: 38,
+    borderRadius: RADII.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: { fontSize: 13, fontWeight: '700' },
   rowMain: { flex: 1, gap: 2 },
   name: { fontSize: 15, fontWeight: '600' },
   badges: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
@@ -227,5 +288,4 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   inactiveText: { fontSize: 11, fontWeight: '600' },
-  editHint: { fontSize: 13, fontWeight: '600' },
 });

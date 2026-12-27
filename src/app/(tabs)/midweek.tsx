@@ -273,7 +273,7 @@ export default function MidweekScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 22, fontWeight: '700' },
+  title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.5, paddingTop: 4 },
   heading: { fontSize: 16, fontWeight: '600' },
   actions: { gap: SPACING.sm },
   status: { fontSize: 13, fontWeight: '600', textAlign: 'center' },

@@ -274,7 +274,7 @@ export default function TechnicalScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 22, fontWeight: '700' },
+  title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.5, paddingTop: 4 },
   actions: { gap: SPACING.sm },
   status: { fontSize: 13, fontWeight: '600', textAlign: 'center' },
 });

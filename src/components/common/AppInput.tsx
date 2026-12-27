@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { RADII, SPACING } from '../../constants/theme';
 import { useAppTheme } from '../../state/ThemeContext';
@@ -6,27 +6,55 @@ import { useAppTheme } from '../../state/ThemeContext';
 interface AppInputProps extends TextInputProps {
   readonly label: string;
   readonly error?: string | null;
+  readonly leftIcon?: React.ReactNode;
 }
 
-export function AppInput({ label, error, style, ...rest }: AppInputProps) {
+export function AppInput({
+  label,
+  error,
+  leftIcon,
+  style,
+  onFocus,
+  onBlur,
+  ...rest
+}: AppInputProps) {
   const { palette } = useAppTheme();
+  const [focused, setFocused] = useState(false);
+
+  const borderColor = error
+    ? palette.error
+    : focused
+      ? palette.accent
+      : palette.border;
 
   return (
     <View style={styles.wrapper}>
-      <Text style={[styles.label, { color: palette.text }]}>{label}</Text>
-      <TextInput
-        placeholderTextColor={palette.textMuted}
+      <Text style={[styles.label, { color: palette.textMuted }]}>{label}</Text>
+      <View
         style={[
-          styles.input,
+          styles.fieldBox,
           {
-            backgroundColor: palette.card,
-            color: palette.text,
-            borderColor: error ? palette.error : palette.border,
+            backgroundColor: palette.bg,
+            borderColor,
+            borderWidth: focused ? 1.5 : 1,
           },
-          style,
         ]}
-        {...rest}
-      />
+      >
+        {leftIcon ? <View style={styles.iconSlot}>{leftIcon}</View> : null}
+        <TextInput
+          placeholderTextColor={palette.textMuted}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
+          style={[styles.input, { color: palette.text }, style]}
+          {...rest}
+        />
+      </View>
       {error ? (
         <Text style={[styles.error, { color: palette.error }]}>{error}</Text>
       ) : null}
@@ -35,13 +63,19 @@ export function AppInput({ label, error, style, ...rest }: AppInputProps) {
 }
 
 const styles = StyleSheet.create({
-  wrapper: { gap: SPACING.xs },
-  label: { fontSize: 13, fontWeight: '600' },
-  input: {
+  wrapper: { gap: 6 },
+  label: { fontSize: 12, fontWeight: '600', letterSpacing: 0.2 },
+  fieldBox: {
     minHeight: 48,
-    borderWidth: 1,
     borderRadius: RADII.control,
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: SPACING.md,
+    gap: SPACING.sm,
+  },
+  iconSlot: { alignItems: 'center', justifyContent: 'center' },
+  input: {
+    flex: 1,
     paddingVertical: SPACING.sm,
     fontSize: 15,
   },

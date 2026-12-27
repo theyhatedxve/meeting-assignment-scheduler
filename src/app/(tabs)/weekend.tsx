@@ -251,7 +251,7 @@ export default function WeekendScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 22, fontWeight: '700' },
+  title: { fontSize: 26, fontWeight: '800', letterSpacing: -0.5, paddingTop: 4 },
   heading: { fontSize: 15, fontWeight: '700' },
   pickRow: {
     minHeight: 50,

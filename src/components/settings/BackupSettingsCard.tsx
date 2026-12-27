@@ -1,5 +1,6 @@
 import React from 'react';
 import { Alert, StyleSheet, Text } from 'react-native';
+import { Download, Trash2, Upload } from 'lucide-react-native';
 import { resetAllLocalData } from '../../data/repositories/backupRepo';
 import {
   exportLocalJsonBackup,
@@ -78,25 +79,28 @@ export function BackupSettingsCard({
   return (
     <AppCard>
       <Text style={[styles.heading, { color: palette.text }]}>
-        Local Backup & Restore (JSON)
+        Local Backup & Restore
       </Text>
       <Text style={[styles.helper, { color: palette.textMuted }]}>
-        Export all publishers, schedules, and settings to a local JSON file, or
-        restore from a previous backup.
+        Save a complete offline JSON snapshot of all schedules and rosters, or
+        restore from a previous file.
       </Text>
       <AppButton
         label="Export JSON Backup"
         variant="secondary"
+        icon={<Download size={16} color={palette.text} strokeWidth={2} />}
         onPress={handleExport}
       />
       <AppButton
         label="Restore from JSON Backup"
         variant="secondary"
+        icon={<Upload size={16} color={palette.text} strokeWidth={2} />}
         onPress={handleRestore}
       />
       <AppButton
         label="Reset All Local Data"
         variant="danger"
+        icon={<Trash2 size={16} color={palette.error} strokeWidth={2} />}
         onPress={handleReset}
       />
     </AppCard>
@@ -104,6 +108,6 @@ export function BackupSettingsCard({
 }
 
 const styles = StyleSheet.create({
-  heading: { fontSize: 16, fontWeight: '600' },
-  helper: { fontSize: 12, lineHeight: 17 },
+  heading: { fontSize: 16, fontWeight: '700', letterSpacing: -0.2 },
+  helper: { fontSize: 13, lineHeight: 18 },
 });

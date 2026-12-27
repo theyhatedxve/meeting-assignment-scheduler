@@ -23,46 +23,48 @@ export function WeekendScheduleCard({ model }: { readonly model: WeekendExportMo
 
   const rows: readonly [string, string][] = [
     ['Chairman', who(meeting.chairmanPublisherId, nameById)],
-    ['Opening Song & Prayer', `${meeting.openingSong || '—'} • ${who(meeting.openingPrayerPublisherId, nameById)}`],
-    ['Public Talk Theme', meeting.publicTalkTheme || '—'],
+    ['Opening', `Song ${meeting.openingSong || '—'}  •  ${who(meeting.openingPrayerPublisherId, nameById)}`],
+    ['Public Talk', meeting.publicTalkTheme || '—'],
     ['Outline #', meeting.publicTalkOutlineNo || '—'],
-    ['Public Talk Speaker', speakerLabel],
+    ['Speaker', speakerLabel],
     ['Middle Song', meeting.middleSong || '—'],
-    ['Watchtower Conductor', who(meeting.wtConductorPublisherId, nameById)],
-    ['Watchtower Reader', who(meeting.wtReaderPublisherId, nameById)],
-    ['Closing Song & Prayer', `${meeting.closingSong || '—'} • ${who(meeting.closingPrayerPublisherId, nameById)}`],
+    ['WT Conductor', who(meeting.wtConductorPublisherId, nameById)],
+    ['WT Reader', who(meeting.wtReaderPublisherId, nameById)],
+    ['Closing', `Song ${meeting.closingSong || '—'}  •  ${who(meeting.closingPrayerPublisherId, nameById)}`],
   ];
 
   return (
     <View style={styles.sheet}>
-      <View style={styles.header}>
+      <View style={styles.headerBand}>
         <Text style={styles.congregation}>
           {model.congregationName || 'Congregation Schedule'}
         </Text>
         <Text style={styles.meta}>
-          Weekend Meeting • {formatReadableDate(meeting.meetingDate)}
+          Weekend Meeting  •  {formatReadableDate(meeting.meetingDate)}
         </Text>
       </View>
 
-      {meeting.specialEvent === 'assembly' || meeting.specialEvent === 'memorial' ? (
-        <Text style={styles.specialBanner}>
-          {meeting.specialEvent === 'assembly'
-            ? 'Special Event: Assembly / Convention — No Regular Weekend Meeting'
-            : 'Special Event: Memorial Observance'}
-        </Text>
-      ) : (
-        <View style={styles.rows}>
-          {rows.map(([label, value], idx) => (
-            <View
-              key={label}
-              style={[styles.row, idx < rows.length - 1 && styles.rowBorder]}
-            >
-              <Text style={styles.role}>{label}</Text>
-              <Text style={styles.assignee}>{value}</Text>
-            </View>
-          ))}
-        </View>
-      )}
+      <View style={styles.body}>
+        {meeting.specialEvent === 'assembly' || meeting.specialEvent === 'memorial' ? (
+          <Text style={styles.specialBanner}>
+            {meeting.specialEvent === 'assembly'
+              ? 'Special Event: Assembly / Convention — No Regular Weekend Meeting'
+              : 'Special Event: Memorial Observance'}
+          </Text>
+        ) : (
+          <View style={styles.rows}>
+            {rows.map(([label, value], idx) => (
+              <View
+                key={label}
+                style={[styles.row, idx < rows.length - 1 && styles.rowBorder]}
+              >
+                <Text style={styles.role}>{label}</Text>
+                <Text style={styles.assignee}>{value}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+      </View>
     </View>
   );
 }
@@ -73,26 +75,32 @@ const styles = StyleSheet.create({
     borderRadius: RADII.card,
     borderWidth: 1,
     borderColor: LIGHT_PALETTE.divider,
-    padding: SPACING.xl,
-    gap: SPACING.md,
+    overflow: 'hidden',
   },
-  header: {
-    borderBottomWidth: 3,
-    borderBottomColor: LIGHT_PALETTE.accent,
-    paddingBottom: SPACING.md,
+  headerBand: {
+    backgroundColor: LIGHT_PALETTE.accent,
+    paddingHorizontal: SPACING.xl,
+    paddingVertical: SPACING.lg,
     gap: 4,
   },
-  congregation: { fontSize: 20, fontWeight: '700', color: LIGHT_PALETTE.accent },
-  meta: { fontSize: 13, fontWeight: '500', color: LIGHT_PALETTE.textMuted },
+  congregation: { fontSize: 20, fontWeight: '800', letterSpacing: -0.3, color: '#FFFFFF' },
+  meta: { fontSize: 13, fontWeight: '500', color: '#D4EFEA', fontVariant: ['tabular-nums'] },
+  body: { padding: SPACING.xl },
   specialBanner: {
     fontSize: 15,
     fontWeight: '600',
     color: LIGHT_PALETTE.text,
-    paddingVertical: SPACING.md,
+    paddingVertical: SPACING.sm,
   },
   rows: { gap: 2 },
-  row: { paddingVertical: SPACING.sm, gap: 2 },
+  row: {
+    paddingVertical: SPACING.sm + 2,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: SPACING.md,
+  },
   rowBorder: { borderBottomWidth: 1, borderBottomColor: LIGHT_PALETTE.divider },
-  role: { fontSize: 12, fontWeight: '500', color: LIGHT_PALETTE.textMuted },
-  assignee: { fontSize: 15, fontWeight: '600', color: LIGHT_PALETTE.text },
+  role: { fontSize: 12, fontWeight: '500', color: LIGHT_PALETTE.textMuted, width: '36%' },
+  assignee: { fontSize: 14, fontWeight: '700', color: LIGHT_PALETTE.text, flex: 1, textAlign: 'right' },
 });

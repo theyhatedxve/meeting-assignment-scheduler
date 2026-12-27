@@ -4,6 +4,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  View,
   type ViewStyle,
 } from 'react-native';
 import { RADII, SPACING } from '../../constants/theme';
@@ -17,6 +18,7 @@ interface AppButtonProps {
   readonly variant?: AppButtonVariant;
   readonly disabled?: boolean;
   readonly loading?: boolean;
+  readonly icon?: React.ReactNode;
   readonly style?: ViewStyle;
 }
 
@@ -26,6 +28,7 @@ export function AppButton({
   variant = 'primary',
   disabled = false,
   loading = false,
+  icon,
   style,
 }: AppButtonProps) {
   const { palette } = useAppTheme();
@@ -35,7 +38,7 @@ export function AppButton({
     variant === 'primary'
       ? palette.accent
       : variant === 'secondary'
-        ? palette.elevated
+        ? palette.card
         : variant === 'danger'
           ? palette.errorBg
           : 'transparent';
@@ -62,13 +65,15 @@ export function AppButton({
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       disabled={isDisabled}
       onPress={onPress}
-      style={[
+      style={({ pressed }) => [
         styles.button,
         {
-          backgroundColor: bg,
+          backgroundColor:
+            pressed && variant === 'secondary' ? palette.pressed : bg,
           borderColor,
           borderWidth: variant === 'secondary' || variant === 'danger' ? 1 : 0,
-          opacity: isDisabled ? 0.5 : 1,
+          opacity: isDisabled ? 0.45 : pressed ? 0.88 : 1,
+          transform: [{ scale: pressed && !isDisabled ? 0.985 : 1 }],
         },
         style,
       ]}
@@ -76,7 +81,10 @@ export function AppButton({
       {loading ? (
         <ActivityIndicator color={textColor} size="small" />
       ) : (
-        <Text style={[styles.label, { color: textColor }]}>{label}</Text>
+        <View style={styles.inner}>
+          {icon}
+          <Text style={[styles.label, { color: textColor }]}>{label}</Text>
+        </View>
       )}
     </Pressable>
   );
@@ -84,16 +92,23 @@ export function AppButton({
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 48,
+    minHeight: 50,
     borderRadius: RADII.control,
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.md,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  inner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.sm,
+  },
   label: {
     fontSize: 15,
     fontWeight: '600',
+    letterSpacing: -0.1,
     textAlign: 'center',
   },
 });

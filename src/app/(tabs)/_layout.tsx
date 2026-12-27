@@ -1,13 +1,35 @@
 import React from 'react';
+import { StyleSheet, View } from 'react-native';
 import { Tabs } from 'expo-router';
 import {
   BookOpen,
   CalendarDays,
   Settings,
-  Sliders,
+  SlidersHorizontal,
   Users,
 } from 'lucide-react-native';
+import { RADII } from '../../constants/theme';
 import { useAppTheme } from '../../state/ThemeContext';
+
+function TabIconWrap({
+  focused,
+  children,
+}: {
+  readonly focused: boolean;
+  readonly children: React.ReactNode;
+}) {
+  const { palette } = useAppTheme();
+  return (
+    <View
+      style={[
+        styles.pill,
+        focused && { backgroundColor: palette.accentSoft },
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
 
 export default function TabsLayout() {
   const { palette } = useAppTheme();
@@ -21,13 +43,15 @@ export default function TabsLayout() {
         tabBarStyle: {
           backgroundColor: palette.card,
           borderTopColor: palette.divider,
-          height: 64,
-          paddingBottom: 8,
+          borderTopWidth: 1,
+          height: 68,
+          paddingBottom: 10,
           paddingTop: 6,
         },
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '600',
+          marginTop: 2,
         },
       }}
     >
@@ -35,8 +59,10 @@ export default function TabsLayout() {
         name="technical"
         options={{
           title: 'Technical',
-          tabBarIcon: ({ color, size }) => (
-            <Sliders size={size} color={color} strokeWidth={2} />
+          tabBarIcon: ({ color, focused }) => (
+            <TabIconWrap focused={focused}>
+              <SlidersHorizontal size={20} color={color} strokeWidth={2} />
+            </TabIconWrap>
           ),
         }}
       />
@@ -44,8 +70,10 @@ export default function TabsLayout() {
         name="midweek"
         options={{
           title: 'Midweek',
-          tabBarIcon: ({ color, size }) => (
-            <BookOpen size={size} color={color} strokeWidth={2} />
+          tabBarIcon: ({ color, focused }) => (
+            <TabIconWrap focused={focused}>
+              <BookOpen size={20} color={color} strokeWidth={2} />
+            </TabIconWrap>
           ),
         }}
       />
@@ -53,8 +81,10 @@ export default function TabsLayout() {
         name="weekend"
         options={{
           title: 'Weekend',
-          tabBarIcon: ({ color, size }) => (
-            <CalendarDays size={size} color={color} strokeWidth={2} />
+          tabBarIcon: ({ color, focused }) => (
+            <TabIconWrap focused={focused}>
+              <CalendarDays size={20} color={color} strokeWidth={2} />
+            </TabIconWrap>
           ),
         }}
       />
@@ -62,8 +92,10 @@ export default function TabsLayout() {
         name="publishers"
         options={{
           title: 'Publishers',
-          tabBarIcon: ({ color, size }) => (
-            <Users size={size} color={color} strokeWidth={2} />
+          tabBarIcon: ({ color, focused }) => (
+            <TabIconWrap focused={focused}>
+              <Users size={20} color={color} strokeWidth={2} />
+            </TabIconWrap>
           ),
         }}
       />
@@ -71,11 +103,23 @@ export default function TabsLayout() {
         name="settings"
         options={{
           title: 'Settings',
-          tabBarIcon: ({ color, size }) => (
-            <Settings size={size} color={color} strokeWidth={2} />
+          tabBarIcon: ({ color, focused }) => (
+            <TabIconWrap focused={focused}>
+              <Settings size={20} color={color} strokeWidth={2} />
+            </TabIconWrap>
           ),
         }}
       />
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  pill: {
+    width: 44,
+    height: 30,
+    borderRadius: RADII.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

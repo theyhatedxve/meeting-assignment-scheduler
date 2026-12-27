@@ -8,7 +8,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { AlertTriangle, Check } from 'lucide-react-native';
+import { AlertTriangle, Check, Search } from 'lucide-react-native';
 import { RADII, SPACING } from '../../constants/theme';
 import { publisherStandingLabel } from '../../domain/publishers/types';
 import type { TechnicalCandidate } from '../../domain/technical/assignments';
@@ -77,6 +77,7 @@ export function TechnicalPickerModal({
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <View style={[styles.sheet, { backgroundColor: palette.card }]}>
+          <View style={[styles.handle, { backgroundColor: palette.border }]} />
           <View style={styles.header}>
             <Text style={[styles.title, { color: palette.text }]}>
               Assign {slotLabel}
@@ -86,6 +87,7 @@ export function TechnicalPickerModal({
               value={query}
               onChangeText={setQuery}
               placeholder="Type a name..."
+              leftIcon={<Search size={17} color={palette.textMuted} strokeWidth={1.9} />}
             />
           </View>
 
@@ -111,14 +113,16 @@ export function TechnicalPickerModal({
                     }}
                     disabled={!candidate.eligible}
                     onPress={() => handleChoose(candidate)}
-                    style={[
+                    style={({ pressed }) => [
                       styles.row,
                       {
                         backgroundColor: isSelected
                           ? palette.accentSoft
-                          : palette.bg,
+                          : pressed
+                            ? palette.pressed
+                            : palette.bg,
                         borderColor: isSelected ? palette.accent : palette.divider,
-                        opacity: candidate.eligible ? 1 : 0.6,
+                        opacity: candidate.eligible ? 1 : 0.55,
                       },
                     ]}
                   >
@@ -182,7 +186,7 @@ export function TechnicalPickerModal({
 
           <View style={[styles.footer, { borderColor: palette.divider }]}>
             <AppButton
-              label="Clear Assignment"
+              label="Clear Slot"
               variant="secondary"
               onPress={() => {
                 onSelect(null);
@@ -206,23 +210,30 @@ export function TechnicalPickerModal({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    backgroundColor: 'rgba(0,0,0,0.48)',
     justifyContent: 'flex-end',
   },
   sheet: {
-    borderTopLeftRadius: RADII.card,
-    borderTopRightRadius: RADII.card,
+    borderTopLeftRadius: RADII.card + 4,
+    borderTopRightRadius: RADII.card + 4,
     maxHeight: '88%',
   },
+  handle: {
+    width: 40,
+    height: 4,
+    borderRadius: RADII.pill,
+    alignSelf: 'center',
+    marginTop: 10,
+  },
   header: { padding: SPACING.lg, paddingBottom: SPACING.sm, gap: SPACING.sm },
-  title: { fontSize: 19, fontWeight: '700' },
+  title: { fontSize: 19, fontWeight: '700', letterSpacing: -0.2 },
   list: { paddingHorizontal: SPACING.lg, paddingBottom: SPACING.md, gap: SPACING.sm },
   empty: { fontSize: 14, textAlign: 'center', paddingVertical: SPACING.xl },
   row: {
     borderWidth: 1,
     borderRadius: RADII.control,
     padding: SPACING.md,
-    minHeight: 56,
+    minHeight: 58,
   },
   rowMain: { gap: 4 },
   nameRow: {

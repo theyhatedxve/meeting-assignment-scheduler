@@ -1,3 +1,5 @@
+import { Platform, type ViewStyle } from 'react-native';
+
 export type ThemeMode = 'system' | 'light' | 'dark';
 
 export interface AppPalette {
@@ -5,8 +7,8 @@ export interface AppPalette {
   readonly bg: string;
   readonly card: string;
   readonly elevated: string;
+  readonly pressed: string;
   readonly accent: string;
-  readonly accentPressed: string;
   readonly accentSoft: string;
   readonly text: string;
   readonly textMuted: string;
@@ -23,49 +25,50 @@ export interface AppPalette {
 
 export const LIGHT_PALETTE: AppPalette = {
   isDark: false,
-  bg: '#F4F7F6',
+  bg: '#F5F6F5',
   card: '#FFFFFF',
-  elevated: '#EDF3F1',
-  accent: '#087A71',
-  accentPressed: '#065E57',
-  accentSoft: '#E1F3F1',
-  text: '#183130',
-  textMuted: '#536B65',
-  border: '#768A83',
-  divider: '#E4EBE7',
-  warningBg: '#FEF6E4',
-  warningText: '#9A6300',
+  elevated: '#ECEFEE',
+  pressed: '#E3E8E6',
+  accent: '#0B6E66',
+  accentSoft: '#E4F2F0',
+  text: '#111D1C',
+  textMuted: '#5C6C69',
+  border: '#CDD6D3',
+  divider: '#E8ECEB',
+  warningBg: '#FDF5E6',
+  warningText: '#8C5800',
   error: '#B42318',
-  errorBg: '#FEECEB',
-  success: '#067647',
-  successBg: '#E6F6EE',
+  errorBg: '#FEF0EE',
+  success: '#087443',
+  successBg: '#E7F6EE',
   onAccent: '#FFFFFF',
 };
 
 export const DARK_PALETTE: AppPalette = {
   isDark: true,
-  bg: '#0E1514',
-  card: '#16201E',
-  elevated: '#1E2B28',
-  accent: '#2AB5A8',
-  accentPressed: '#21968B',
-  accentSoft: '#143532',
-  text: '#EDF4F2',
-  textMuted: '#9BB0AA',
-  border: '#3B4F4A',
-  divider: '#243330',
-  warningBg: '#352A14',
-  warningText: '#F2C14E',
+  bg: '#0A0F0F',
+  card: '#131B1B',
+  elevated: '#1B2626',
+  pressed: '#223030',
+  accent: '#34C6B9',
+  accentSoft: '#13312F',
+  text: '#F0F4F3',
+  textMuted: '#8FA39F',
+  border: '#2B3B3A',
+  divider: '#1F2B2A',
+  warningBg: '#2B210E',
+  warningText: '#F0BD4F',
   error: '#F97066',
-  errorBg: '#3A1918',
+  errorBg: '#321716',
   success: '#47CD89',
-  successBg: '#123324',
-  onAccent: '#0B1615',
+  successBg: '#102C1E',
+  onAccent: '#071413',
 };
 
 export const RADII = {
+  sm: 10,
   control: 14,
-  card: 20,
+  card: 22,
   pill: 999,
 } as const;
 
@@ -75,5 +78,27 @@ export const SPACING = {
   md: 12,
   lg: 16,
   xl: 20,
-  xxl: 24,
+  xxl: 28,
 } as const;
+
+export const CARD_SHADOW: ViewStyle = Platform.select({
+  ios: {
+    shadowColor: '#0A1C1B',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+  },
+  android: { elevation: 1 },
+  default: {},
+});
+
+export const PILL_SHADOW: ViewStyle = Platform.select({
+  ios: {
+    shadowColor: '#0A1C1B',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+  },
+  android: { elevation: 2 },
+  default: {},
+});

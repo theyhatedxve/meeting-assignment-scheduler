@@ -48,9 +48,9 @@ export function WeekNavigationCard({
         <Pressable
           accessibilityLabel="Previous week"
           onPress={onPrevWeek}
-          style={[
+          style={({ pressed }) => [
             styles.stepBtn,
-            { backgroundColor: palette.elevated, borderColor: palette.border },
+            { backgroundColor: pressed ? palette.pressed : palette.elevated },
           ]}
         >
           <ChevronLeft size={20} color={palette.text} strokeWidth={2} />
@@ -68,9 +68,9 @@ export function WeekNavigationCard({
         <Pressable
           accessibilityLabel="Next week"
           onPress={onNextWeek}
-          style={[
+          style={({ pressed }) => [
             styles.stepBtn,
-            { backgroundColor: palette.elevated, borderColor: palette.border },
+            { backgroundColor: pressed ? palette.pressed : palette.elevated },
           ]}
         >
           <ChevronRight size={20} color={palette.text} strokeWidth={2} />
@@ -97,14 +97,19 @@ export function WeekNavigationCard({
 const styles = StyleSheet.create({
   dateRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
   stepBtn: {
-    width: 48,
-    height: 48,
+    width: 44,
+    height: 44,
     borderRadius: RADII.control,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dateCenter: { flex: 1, alignItems: 'center' },
-  dateText: { fontSize: 15, fontWeight: '600', textAlign: 'center' },
-  subDate: { fontSize: 12 },
+  dateCenter: { flex: 1, alignItems: 'center', gap: 2 },
+  dateText: {
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: -0.2,
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
+  },
+  subDate: { fontSize: 12, fontVariant: ['tabular-nums'] },
 });

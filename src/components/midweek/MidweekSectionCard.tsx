@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ChevronRight, Plus } from 'lucide-react-native';
 import { RADII, SPACING } from '../../constants/theme';
 import {
   MIDWEEK_SECTION_LABELS,
@@ -30,17 +31,23 @@ export function MidweekSectionCard({
 
   return (
     <AppCard>
-      <Text style={[styles.heading, { color: palette.accent }]}>
-        {MIDWEEK_SECTION_LABELS[section]}
-      </Text>
+      <View style={styles.sectionHead}>
+        <Text style={[styles.heading, { color: palette.accent }]}>
+          {MIDWEEK_SECTION_LABELS[section]}
+        </Text>
+        <Text style={[styles.count, { color: palette.textMuted }]}>
+          {parts.length}
+        </Text>
+      </View>
 
       {parts.length === 0 ? (
         <Text style={[styles.empty, { color: palette.textMuted }]}>
-          No parts in this section yet.
+          No parts added yet.
         </Text>
       ) : (
         <View style={styles.list}>
           {parts.map((part, idx) => {
+            const assigned = part.primaryPublisherId !== null;
             const primary = part.primaryPublisherId
               ? publisherById.get(part.primaryPublisherId)?.displayName ?? 'Unknown'
               : 'Not assigned';
@@ -53,19 +60,30 @@ export function MidweekSectionCard({
                 key={part.id}
                 accessibilityRole="button"
                 onPress={() => onPressPart(part)}
-                style={[
+                style={({ pressed }) => [
                   styles.row,
                   idx < parts.length - 1 && {
                     borderBottomWidth: 1,
                     borderBottomColor: palette.divider,
                   },
+                  pressed && { backgroundColor: palette.pressed },
                 ]}
               >
                 <View style={styles.main}>
                   <View style={styles.titleRow}>
                     <Text style={[styles.partTitle, { color: palette.text }]}>
-                      {part.title} ({part.durationMinutes} min)
+                      {part.title}
                     </Text>
+                    <View
+                      style={[
+                        styles.timePill,
+                        { backgroundColor: palette.elevated },
+                      ]}
+                    >
+                      <Text style={[styles.timeText, { color: palette.textMuted }]}>
+                        {part.durationMinutes}m
+                      </Text>
+                    </View>
                     {part.isStudentPart ? (
                       <View
                         style={[
@@ -84,9 +102,8 @@ export function MidweekSectionCard({
                     style={[
                       styles.assignee,
                       {
-                        color: part.primaryPublisherId
-                          ? palette.text
-                          : palette.textMuted,
+                        color: assigned ? palette.text : palette.textMuted,
+                        fontWeight: assigned ? '600' : '400',
                       },
                     ]}
                   >
@@ -100,9 +117,8 @@ export function MidweekSectionCard({
                     </Text>
                   ) : null}
                 </View>
-                <Text style={[styles.editText, { color: palette.accent }]}>
-                  Edit
-                </Text>
+
+                <ChevronRight size={18} color={palette.textMuted} strokeWidth={1.8} />
               </Pressable>
             );
           })}
@@ -110,8 +126,9 @@ export function MidweekSectionCard({
       )}
 
       <AppButton
-        label={`+ Add Part`}
+        label="Add Part"
         variant="secondary"
+        icon={<Plus size={16} color={palette.text} strokeWidth={2} />}
         onPress={() => onAddPart(section)}
       />
     </AppCard>
@@ -119,27 +136,40 @@ export function MidweekSectionCard({
 }
 
 const styles = StyleSheet.create({
-  heading: { fontSize: 15, fontWeight: '700', letterSpacing: 0.3 },
+  sectionHead: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  heading: { fontSize: 15, fontWeight: '700', letterSpacing: -0.1 },
+  count: { fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] },
   empty: { fontSize: 13 },
-  list: { gap: 2 },
+  list: { marginHorizontal: -SPACING.sm },
   row: {
-    minHeight: 56,
-    paddingVertical: SPACING.sm,
+    minHeight: 60,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.sm + 2,
+    borderRadius: RADII.sm,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: SPACING.sm,
   },
-  main: { flex: 1, gap: 2 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs, flexWrap: 'wrap' },
+  main: { flex: 1, gap: 3 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   partTitle: { fontSize: 14, fontWeight: '600' },
-  assignee: { fontSize: 14, fontWeight: '500' },
+  timePill: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: RADII.pill,
+  },
+  timeText: { fontSize: 11, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  assignee: { fontSize: 14 },
   meta: { fontSize: 12 },
   badge: {
-    paddingHorizontal: 6,
+    paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: RADII.pill,
   },
   badgeText: { fontSize: 10, fontWeight: '700' },
-  editText: { fontSize: 13, fontWeight: '600' },
 });

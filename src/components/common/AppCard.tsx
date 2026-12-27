@@ -1,14 +1,16 @@
 import React from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
-import { RADII, SPACING } from '../../constants/theme';
+import { CARD_SHADOW, RADII, SPACING } from '../../constants/theme';
 import { useAppTheme } from '../../state/ThemeContext';
 
 export function AppCard({
   children,
   style,
+  tonal = false,
 }: {
   readonly children: React.ReactNode;
   readonly style?: ViewStyle;
+  readonly tonal?: boolean;
 }) {
   const { palette } = useAppTheme();
 
@@ -16,8 +18,9 @@ export function AppCard({
     <View
       style={[
         styles.card,
+        !palette.isDark && !tonal && CARD_SHADOW,
         {
-          backgroundColor: palette.card,
+          backgroundColor: tonal ? palette.elevated : palette.card,
           borderColor: palette.divider,
         },
         style,
